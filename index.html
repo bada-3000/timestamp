@@ -95,7 +95,7 @@
             </div>
             <div>
                 <h1 class="text-base font-bold tracking-tight text-white leading-tight">타임스탬프</h1>
-                <p class="text-[11px] text-zinc-400 leading-tight">전·후 2장 자동 다운로드</p>
+                <p class="text-[11px] text-zinc-400 leading-tight">전·후 2장 사진 보관함 저장</p>
             </div>
         </div>
 
@@ -133,8 +133,8 @@
                 </div>
                 <h2 class="text-xl font-bold text-white mb-2 pointer-events-none">전면 카메라로 촬영</h2>
                 <p class="text-sm text-zinc-400 mb-6 max-w-xs leading-relaxed pointer-events-none">
-                    오버레이 전(원본)·후(타임스탬프) 2장을 만들고<br>
-                    사진 작성일시 파일명으로 자동 다운로드합니다.
+                    원본과 타임스탬프 사진 2장을 만들어<br>
+                    사진 보관함에 한 번에 저장합니다.
                 </p>
                 <span class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-iosBlue hover:bg-blue-500 text-white font-semibold text-sm shadow-lg shadow-iosBlue/25 transition pointer-events-none">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -201,22 +201,29 @@
 
             <!-- 저장 액션 버튼 -->
             <div class="flex flex-col gap-2.5">
-                <!-- 메인: 다운로드 폴더로 전·후 2장 저장 -->
-                <button id="downloadTwoBtn" type="button" class="w-full py-4 px-5 rounded-2xl bg-iosBlue hover:bg-blue-500 active:scale-[0.98] text-white font-bold text-base shadow-lg shadow-iosBlue/25 flex items-center justify-center gap-2 transition">
+                <!-- 메인: 사진 보관함에 2장 저장 (iOS 공유 시트 -> "2개의 이미지 저장") -->
+                <button id="saveToPhotosBtn" type="button" class="w-full py-4 px-5 rounded-2xl bg-iosBlue hover:bg-blue-500 active:scale-[0.98] text-white font-bold text-base shadow-lg shadow-iosBlue/25 flex items-center justify-center gap-2 transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"></path>
+                        <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
+                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                        <polyline points="21 15 16 10 5 21"></polyline>
                     </svg>
-                    전·후 2장 다운로드 폴더에 저장
+                    사진 보관함에 2장 저장 (원본+타임스탬프)
                 </button>
 
+                <p class="text-[11px] text-zinc-400 text-center px-2 leading-relaxed">
+                    공유 창이 열리면 <b class="text-zinc-200">「2개의 이미지 저장」</b>을 누르세요. (파일 앱 저장은 「파일에 저장」 선택)
+                </p>
+
                 <div class="flex gap-2.5">
-                    <!-- 아이폰 사진 보관함에 2장 저장 (공유 시트) -->
-                    <button id="shareTwoPhotosBtn" type="button" class="flex-1 py-3.5 px-4 rounded-2xl bg-iosCard hover:bg-iosElevated active:scale-[0.98] border border-white/10 text-white font-semibold text-sm flex items-center justify-center gap-1.5 transition">
-                        <svg class="w-4 h-4 text-iosBlue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+                    <!-- 파일로 다운로드 -->
+                    <button id="downloadTwoBtn" type="button" class="flex-1 py-3.5 px-4 rounded-2xl bg-iosCard hover:bg-iosElevated active:scale-[0.98] border border-white/10 text-zinc-200 font-semibold text-sm flex items-center justify-center gap-1.5 transition">
+                        <svg class="w-4 h-4 text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"></path>
                         </svg>
-                        사진 보관함에 2장 저장
+                        파일로 다운로드
                     </button>
+                    <!-- 길게 눌러 저장하기 모달 -->
                     <button id="previewModalBtn" type="button" title="길게 눌러 저장하기" class="px-4 py-3.5 rounded-2xl bg-iosCard hover:bg-iosElevated active:scale-[0.98] border border-white/10 text-zinc-200 font-medium text-sm flex items-center justify-center gap-1.5 transition">
                         <svg class="w-4 h-4 text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
@@ -248,11 +255,11 @@
                 <div class="flex flex-col gap-1.5">
                     <label for="formatSelect" class="text-xs text-zinc-400 pl-1">표시 형식</label>
                     <select id="formatSelect" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
-                        <option value="korean_ts">TimeStamp :   26년12월27일  19시 19분 (기본)</option>
+                        <option value="korean_ts">TimeStamp :   26년12월27일  19시 27분 (기본)</option>
                         <option value="film">'26 12 27 (필름카메라 스타일)</option>
-                        <option value="dot_time">2026.12.27 19:19</option>
+                        <option value="dot_time">2026.12.27 19:27</option>
                         <option value="dash_date">2026-12-27</option>
-                        <option value="dash_sec">2026-12-27 19:19:00</option>
+                        <option value="dash_sec">2026-12-27 19:27:00</option>
                         <option value="korean">2026년 12월 27일</option>
                         <option value="english">DEC 27 2026</option>
                         <option value="custom">직접 입력</option>
@@ -261,7 +268,7 @@
 
                 <div class="flex flex-col gap-1.5">
                     <label for="customTextInput" class="text-xs text-zinc-400 pl-1">표시될 텍스트 (자유롭게 수정 가능)</label>
-                    <input type="text" id="customTextInput" placeholder="TimeStamp :   26년12월27일  19시 19분" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
+                    <input type="text" id="customTextInput" placeholder="TimeStamp :   26년12월27일  19시 27분" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
                 </div>
             </div>
 
@@ -429,8 +436,8 @@
         const colorPicker = document.getElementById('colorPicker');
         const colorSwatches = document.querySelectorAll('.color-swatch');
 
+        const saveToPhotosBtn = document.getElementById('saveToPhotosBtn');
         const downloadTwoBtn = document.getElementById('downloadTwoBtn');
-        const shareTwoPhotosBtn = document.getElementById('shareTwoPhotosBtn');
         const previewModalBtn = document.getElementById('previewModalBtn');
         const resultModal = document.getElementById('resultModal');
         const closeModalBtn = document.getElementById('closeModalBtn');
@@ -472,7 +479,6 @@
             return String(n).padStart(2, '0');
         }
 
-        // 사진 작성일시(state.dateObj) 기준 파일명 접두사 생성 (YYYYMMDD_HHMMSS)
         function getPhotoDatePrefix() {
             const d = state.dateObj || new Date();
             const yyyy = d.getFullYear();
@@ -615,7 +621,7 @@
         }
 
         // ==========================================
-        // 5. 사진 불러오기 + 자동 다운로드 실행
+        // 5. 사진 불러오기
         // ==========================================
         function loadImageFromBlob(blob) {
             return new Promise((resolve, reject) => {
@@ -715,9 +721,7 @@
 
                 await document.fonts.ready;
                 renderBothCanvases();
-
-                // 전·후 2장 렌더링 직후 다운로드 폴더로 자동 다운로드 시도
-                await downloadTwoPhotos(true);
+                setStatus('전·후 2장 준비 완료 — 아래 버튼을 눌러 사진 보관함에 저장하세요', 'success');
             } catch (err) {
                 console.error('이미지 로드 실패:', err);
                 setStatus('사진을 읽지 못했습니다. 다른 사진이나 JPEG 형식을 선택해 주세요.', 'error');
@@ -912,7 +916,7 @@
         }
 
         // ==========================================
-        // 7. 저장 기능 (다운로드 폴더 저장 & 사진 보관함 공유)
+        // 7. 저장 기능 (사진 보관함 2장 저장 & 파일 다운로드)
         // ==========================================
         function canvasToBlob(canvas) {
             return new Promise((resolve) => {
@@ -931,39 +935,8 @@
             setTimeout(() => URL.revokeObjectURL(url), 2000);
         }
 
-        // 다운로드 폴더로 전·후 2장 저장 (파일명: 사진작성일시_1_원본.jpg / 사진작성일시_2_타임스탬프.jpg)
-        async function downloadTwoPhotos(isAuto = false) {
-            if (!state.image) return;
-            setStatus('다운로드 폴더로 2장 저장 중...', 'loading');
-
-            try {
-                const prefix = getPhotoDatePrefix();
-                const beforeName = `${prefix}_1_원본.jpg`;
-                const afterName = `${prefix}_2_타임스탬프.jpg`;
-
-                const [beforeBlob, afterBlob] = await Promise.all([
-                    canvasToBlob(beforeCanvas),
-                    canvasToBlob(afterCanvas)
-                ]);
-
-                triggerDownload(beforeBlob, beforeName);
-                setTimeout(() => {
-                    triggerDownload(afterBlob, afterName);
-                }, 450);
-
-                setStatus(`다운로드 완료: ${prefix}_1_원본 / _2_타임스탬프`, 'success');
-                if (!isAuto) {
-                    showToast('다운로드 폴더에 2장 저장을 시작했습니다.');
-                }
-            } catch (err) {
-                console.error(err);
-                setStatus('다운로드 중 오류가 발생했습니다.', 'error');
-                showToast('다운로드에 실패했습니다.');
-            }
-        }
-
-        // 아이폰 사진 보관함에 2장 한 번에 저장 (공유 시트)
-        async function shareTwoPhotos() {
+        // 1) 아이폰 사진 보관함에 2장 한 번에 저장 (Web Share API)
+        async function saveTwoToPhotos() {
             if (!state.image) return;
             setStatus('사진 보관함 저장 준비 중...', 'loading');
 
@@ -985,18 +958,48 @@
                         files: [beforeFile, afterFile],
                         title: `${prefix} 전·후 2장`,
                     });
-                    setStatus('공유 시트가 열렸습니다. "2개의 이미지 저장"을 눌러주세요.', 'success');
+                    setStatus('공유 창에서 "2개의 이미지 저장"을 선택하면 사진 보관함에 저장됩니다.', 'success');
                 } else {
-                    await downloadTwoPhotos(false);
+                    // 공유 API 미지원(PC 등) 시 파일 다운로드로 폴백
+                    await downloadTwoPhotos();
                 }
             } catch (err) {
                 if (err && err.name === 'AbortError') {
                     setStatus('저장이 취소되었습니다.', 'info');
                 } else {
                     console.error(err);
-                    setStatus('사진 저장 중 오류가 발생했습니다.', 'error');
-                    showToast('사진 저장에 실패했습니다.');
+                    setStatus('공유 창을 열지 못했습니다. "크게 보기"에서 길게 눌러 저장해 주세요.', 'error');
+                    showToast('크게 보기에서 길게 눌러 저장할 수 있습니다.');
                 }
+            }
+        }
+
+        // 2) 파일로 다운로드 (다운로드 폴더)
+        async function downloadTwoPhotos() {
+            if (!state.image) return;
+            setStatus('전·후 2장 다운로드 중...', 'loading');
+
+            try {
+                const prefix = getPhotoDatePrefix();
+                const beforeName = `${prefix}_1_원본.jpg`;
+                const afterName = `${prefix}_2_타임스탬프.jpg`;
+
+                const [beforeBlob, afterBlob] = await Promise.all([
+                    canvasToBlob(beforeCanvas),
+                    canvasToBlob(afterCanvas)
+                ]);
+
+                triggerDownload(beforeBlob, beforeName);
+                setTimeout(() => {
+                    triggerDownload(afterBlob, afterName);
+                }, 450);
+
+                setStatus(`다운로드 완료: ${prefix}_1_원본 / _2_타임스탬프`, 'success');
+                showToast('2장 파일 다운로드를 시작했습니다.');
+            } catch (err) {
+                console.error(err);
+                setStatus('다운로드 중 오류가 발생했습니다.', 'error');
+                showToast('다운로드에 실패했습니다.');
             }
         }
 
@@ -1141,8 +1144,8 @@
             renderBothCanvases();
         });
 
-        downloadTwoBtn.addEventListener('click', () => downloadTwoPhotos(false));
-        shareTwoPhotosBtn.addEventListener('click', shareTwoPhotos);
+        saveToPhotosBtn.addEventListener('click', saveTwoToPhotos);
+        downloadTwoBtn.addEventListener('click', downloadTwoPhotos);
 
         previewModalBtn.addEventListener('click', () => {
             if (!state.image) return;
