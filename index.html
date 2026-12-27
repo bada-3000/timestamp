@@ -8,6 +8,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- HEIC -> JPEG 변환 라이브러리 (아이폰 HEIC 폴백용) -->
     <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js" defer></script>
+    <!-- JPEG EXIF 읽기/쓰기 라이브러리 (GPS 및 촬영일시 기록용) -->
+    <script src="https://cdn.jsdelivr.net/npm/piexifjs@1.0.6/piexif.min.js" defer></script>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,8 +27,8 @@
                         iosCard: '#1C1C1E',
                         iosElevated: '#2C2C2E',
                         iosBlue: '#0A84FF',
+                        filmGreen: '#0B6623',
                         filmRed: '#FF3B30',
-                        filmOrange: '#FF6B00',
                     }
                 }
             }
@@ -87,7 +89,7 @@
     <!-- 상단 헤더 -->
     <header class="sticky top-0 z-30 bg-iosBg/85 backdrop-blur-xl border-b border-white/10 px-4 py-3 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-filmRed to-rose-600 flex items-center justify-center shadow-lg shadow-filmRed/20">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-filmGreen to-emerald-800 flex items-center justify-center shadow-lg shadow-filmGreen/30">
                 <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <circle cx="12" cy="12" r="9"></circle>
                     <polyline points="12 7 12 12 15 15"></polyline>
@@ -95,7 +97,7 @@
             </div>
             <div>
                 <h1 class="text-base font-bold tracking-tight text-white leading-tight">타임스탬프</h1>
-                <p class="text-[11px] text-zinc-400 leading-tight">전·후 2장 사진 보관함 저장</p>
+                <p class="text-[11px] text-zinc-400 leading-tight">EXIF GPS 기록 · 전·후 2장 저장</p>
             </div>
         </div>
 
@@ -133,8 +135,8 @@
                 </div>
                 <h2 class="text-xl font-bold text-white mb-2 pointer-events-none">전면 카메라로 촬영</h2>
                 <p class="text-sm text-zinc-400 mb-6 max-w-xs leading-relaxed pointer-events-none">
-                    원본과 타임스탬프 사진 2장을 만들어<br>
-                    사진 보관함에 한 번에 저장합니다.
+                    원본과 타임스탬프 사진 2장을 만들고<br>
+                    EXIF에 GPS 위치 정보를 함께 저장합니다.
                 </p>
                 <span class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-iosBlue hover:bg-blue-500 text-white font-semibold text-sm shadow-lg shadow-iosBlue/25 transition pointer-events-none">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -190,9 +192,9 @@
 
                     <div class="flex flex-col gap-1.5">
                         <div class="flex items-center justify-between px-1">
-                            <span class="text-[11px] font-semibold text-filmRed">② 후 (타임스탬프)</span>
+                            <span class="text-[11px] font-semibold text-emerald-400">② 후 (타임스탬프)</span>
                         </div>
-                        <div class="w-full rounded-2xl overflow-hidden bg-black/60 flex items-center justify-center max-h-[42vh] border border-filmRed/30">
+                        <div class="w-full rounded-2xl overflow-hidden bg-black/60 flex items-center justify-center max-h-[42vh] border border-emerald-700/50">
                             <canvas id="afterCanvas" class="max-w-full max-h-[42vh] w-auto h-auto object-contain block"></canvas>
                         </div>
                     </div>
@@ -201,29 +203,26 @@
 
             <!-- 저장 액션 버튼 -->
             <div class="flex flex-col gap-2.5">
-                <!-- 메인: 사진 보관함에 2장 저장 (iOS 공유 시트 -> "2개의 이미지 저장") -->
                 <button id="saveToPhotosBtn" type="button" class="w-full py-4 px-5 rounded-2xl bg-iosBlue hover:bg-blue-500 active:scale-[0.98] text-white font-bold text-base shadow-lg shadow-iosBlue/25 flex items-center justify-center gap-2 transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
                         <circle cx="8.5" cy="8.5" r="1.5"></circle>
                         <polyline points="21 15 16 10 5 21"></polyline>
                     </svg>
-                    사진 보관함에 2장 저장 (원본+타임스탬프)
+                    사진 보관함에 2장 저장 (EXIF GPS 포함)
                 </button>
 
                 <p class="text-[11px] text-zinc-400 text-center px-2 leading-relaxed">
-                    공유 창이 열리면 <b class="text-zinc-200">「2개의 이미지 저장」</b>을 누르세요. (파일 앱 저장은 「파일에 저장」 선택)
+                    공유 창이 열리면 <b class="text-zinc-200">「2개의 이미지 저장」</b>을 누르세요. (GPS는 사진 EXIF에 기록됩니다)
                 </p>
 
                 <div class="flex gap-2.5">
-                    <!-- 파일로 다운로드 -->
                     <button id="downloadTwoBtn" type="button" class="flex-1 py-3.5 px-4 rounded-2xl bg-iosCard hover:bg-iosElevated active:scale-[0.98] border border-white/10 text-zinc-200 font-semibold text-sm flex items-center justify-center gap-1.5 transition">
                         <svg class="w-4 h-4 text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"></path>
                         </svg>
                         파일로 다운로드
                     </button>
-                    <!-- 길게 눌러 저장하기 모달 -->
                     <button id="previewModalBtn" type="button" title="길게 눌러 저장하기" class="px-4 py-3.5 rounded-2xl bg-iosCard hover:bg-iosElevated active:scale-[0.98] border border-white/10 text-zinc-200 font-medium text-sm flex items-center justify-center gap-1.5 transition">
                         <svg class="w-4 h-4 text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
@@ -234,10 +233,10 @@
                 </div>
             </div>
 
-            <!-- 날짜 및 시간 -->
+            <!-- 날짜, 시간 및 EXIF GPS 정보 -->
             <div class="rounded-3xl bg-iosCard border border-white/10 p-4 sm:p-5 flex flex-col gap-4">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-bold text-white">날짜 및 시간</h3>
+                    <h3 class="text-sm font-bold text-white">날짜 · 시간 · EXIF GPS</h3>
                     <button id="resetToNowBtn" type="button" class="text-xs text-iosBlue hover:underline font-medium">현재 시간으로</button>
                 </div>
 
@@ -255,11 +254,11 @@
                 <div class="flex flex-col gap-1.5">
                     <label for="formatSelect" class="text-xs text-zinc-400 pl-1">표시 형식</label>
                     <select id="formatSelect" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
-                        <option value="korean_ts">TimeStamp :   26년12월27일  19시 27분 (기본)</option>
+                        <option value="korean_ts">TimeStamp :   26년12월27일  19시 53분 (기본)</option>
                         <option value="film">'26 12 27 (필름카메라 스타일)</option>
-                        <option value="dot_time">2026.12.27 19:27</option>
+                        <option value="dot_time">2026.12.27 19:53</option>
                         <option value="dash_date">2026-12-27</option>
-                        <option value="dash_sec">2026-12-27 19:27:00</option>
+                        <option value="dash_sec">2026-12-27 19:53:00</option>
                         <option value="korean">2026년 12월 27일</option>
                         <option value="english">DEC 27 2026</option>
                         <option value="custom">직접 입력</option>
@@ -268,7 +267,22 @@
 
                 <div class="flex flex-col gap-1.5">
                     <label for="customTextInput" class="text-xs text-zinc-400 pl-1">표시될 텍스트 (자유롭게 수정 가능)</label>
-                    <input type="text" id="customTextInput" placeholder="TimeStamp :   26년12월27일  19시 27분" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
+                    <input type="text" id="customTextInput" placeholder="TimeStamp :   26년12월27일  19시 53분" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
+                </div>
+
+                <!-- EXIF GPS 기록 상태 (이미지에는 표시되지 않음) -->
+                <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                    <div class="flex flex-col gap-0.5 min-w-0">
+                        <span class="text-xs font-semibold text-white">EXIF GPS 기록 (이미지 미표시)</span>
+                        <span id="gpsStatusText" class="text-[11px] font-mono text-zinc-400 truncate">GPS 정보 없음</span>
+                    </div>
+                    <button id="getGpsBtn" type="button" class="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-iosElevated hover:bg-zinc-700 active:scale-95 text-xs font-medium text-iosBlue transition">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"></path>
+                            <circle cx="12" cy="9" r="2.5"></circle>
+                        </svg>
+                        현재 GPS 가져오기
+                    </button>
                 </div>
             </div>
 
@@ -279,9 +293,9 @@
                 <div class="flex flex-col gap-2">
                     <span class="text-xs text-zinc-400 pl-1">스타일 프리셋</span>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="presetGroup">
-                        <button type="button" data-preset="retro" class="preset-btn py-3 px-2 rounded-2xl border-2 border-filmRed bg-iosElevated flex flex-col items-center gap-1 transition active:scale-95">
-                            <span class="font-retro text-base text-filmRed drop-shadow-[0_0_6px_rgba(255,59,48,0.8)]">26년12월27일</span>
-                            <span class="text-[11px] font-medium text-zinc-300">레트로 레드</span>
+                        <button type="button" data-preset="retro" class="preset-btn py-3 px-2 rounded-2xl border-2 border-filmGreen bg-iosElevated flex flex-col items-center gap-1 transition active:scale-95">
+                            <span class="font-retro text-base text-[#15803D] drop-shadow-[0_0_6px_rgba(11,102,35,0.85)]">26년12월27일</span>
+                            <span class="text-[11px] font-medium text-zinc-300">레트로 그린</span>
                         </button>
                         <button type="button" data-preset="modern" class="preset-btn py-3 px-2 rounded-2xl border-2 border-transparent bg-iosElevated flex flex-col items-center gap-1 transition active:scale-95">
                             <span class="font-sans text-sm font-semibold text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">26년12월27일</span>
@@ -329,13 +343,13 @@
                     <div class="flex items-center justify-between pt-1">
                         <span class="text-xs text-zinc-400 pl-1">글자 색상</span>
                         <div class="flex items-center gap-2.5">
+                            <button type="button" data-color="#0B6623" class="color-swatch w-7 h-7 rounded-full bg-[#0B6623] border-2 border-white/30 active:scale-90 transition" aria-label="진한 초록"></button>
                             <button type="button" data-color="#FF3B30" class="color-swatch w-7 h-7 rounded-full bg-[#FF3B30] border-2 border-white/20 active:scale-90 transition" aria-label="레드"></button>
-                            <button type="button" data-color="#FF6B00" class="color-swatch w-7 h-7 rounded-full bg-[#FF6B00] border-2 border-white/20 active:scale-90 transition" aria-label="오렌지"></button>
                             <button type="button" data-color="#FFFFFF" class="color-swatch w-7 h-7 rounded-full bg-[#FFFFFF] border-2 border-white/20 active:scale-90 transition" aria-label="화이트"></button>
                             <button type="button" data-color="#FFD60A" class="color-swatch w-7 h-7 rounded-full bg-[#FFD60A] border-2 border-white/20 active:scale-90 transition" aria-label="옐로우"></button>
                             <div class="w-px h-5 bg-zinc-700 mx-0.5"></div>
                             <label class="relative flex items-center gap-2 cursor-pointer">
-                                <input type="color" id="colorPicker" value="#FF3B30" class="w-8 h-8 rounded-full cursor-pointer border-2 border-white/30">
+                                <input type="color" id="colorPicker" value="#0B6623" class="w-8 h-8 rounded-full cursor-pointer border-2 border-white/30">
                             </label>
                         </div>
                     </div>
@@ -368,7 +382,7 @@
                     </div>
                 </div>
                 <div>
-                    <p class="text-xs font-semibold text-filmRed mb-1 px-1">② 후 (타임스탬프)</p>
+                    <p class="text-xs font-semibold text-emerald-400 mb-1 px-1">② 후 (타임스탬프)</p>
                     <div class="rounded-2xl overflow-hidden bg-black flex items-center justify-center max-h-[34vh]">
                         <img id="modalAfterImg" alt="오버레이 후 타임스탬프" class="max-w-full max-h-[34vh] object-contain">
                     </div>
@@ -384,19 +398,20 @@
 
     <script>
         // ==========================================
-        // 1. 상태 관리
+        // 1. 상태 관리 (기본 색상: 진한 초록색 #0B6623)
         // ==========================================
         const state = {
             image: null,
             dateObj: new Date(),
             exifSource: '현재 시간',
+            gps: null, // { lat: number, lng: number, source: string }
             format: 'korean_ts',
             customText: '',
             preset: 'retro',
             position: 'bottom-left',
             fontSizeScale: 100,
             marginScale: 45,
-            color: '#FF3B30',
+            color: '#0B6623',
             mirrorHorizontal: false,
         };
 
@@ -426,6 +441,9 @@
         const formatSelect = document.getElementById('formatSelect');
         const customTextInput = document.getElementById('customTextInput');
         const resetToNowBtn = document.getElementById('resetToNowBtn');
+
+        const gpsStatusText = document.getElementById('gpsStatusText');
+        const getGpsBtn = document.getElementById('getGpsBtn');
 
         const presetBtns = document.querySelectorAll('.preset-btn');
         const posBtns = document.querySelectorAll('.pos-btn');
@@ -481,13 +499,21 @@
 
         function getPhotoDatePrefix() {
             const d = state.dateObj || new Date();
-            const yyyy = d.getFullYear();
-            const mm = pad2(d.getMonth() + 1);
-            const dd = pad2(d.getDate());
-            const hh = pad2(d.getHours());
-            const min = pad2(d.getMinutes());
-            const sec = pad2(d.getSeconds());
-            return `${yyyy}${mm}${dd}_${hh}${min}${sec}`;
+            return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`;
+        }
+
+        function updateGpsUI() {
+            if (state.gps) {
+                const latStr = state.gps.lat.toFixed(6);
+                const lngStr = state.gps.lng.toFixed(6);
+                gpsStatusText.textContent = `${latStr}, ${lngStr} (${state.gps.source})`;
+                gpsStatusText.classList.remove('text-zinc-400');
+                gpsStatusText.classList.add('text-emerald-400');
+            } else {
+                gpsStatusText.textContent = 'GPS 정보 없음 (위치 권한 허용 시 자동 기록)';
+                gpsStatusText.classList.remove('text-emerald-400');
+                gpsStatusText.classList.add('text-zinc-400');
+            }
         }
 
         function updateMirrorToggleUI() {
@@ -541,21 +567,11 @@
         }
 
         // ==========================================
-        // 4. 순수 JS JPEG EXIF 파서
+        // 4. EXIF 읽기 / 쓰기 (날짜 + GPS 좌표)
         // ==========================================
-        function readAscii(view, offset, length) {
-            let str = '';
-            for (let i = 0; i < length; i++) {
-                if (offset + i >= view.byteLength) break;
-                const code = view.getUint8(offset + i);
-                if (code === 0) break;
-                str += String.fromCharCode(code);
-            }
-            return str.trim();
-        }
-
         function parseExifDateString(str) {
-            const m = str.match(/^(\d{4}):(\d{2}):(\d{2})\s+(\d{2}):(\d{2}):(\d{2})/);
+            if (!str) return null;
+            const m = String(str).match(/^(\d{4}):(\d{2}):(\d{2})\s+(\d{2}):(\d{2}):(\d{2})/);
             if (!m) return null;
             const date = new Date(
                 Number(m[1]), Number(m[2]) - 1, Number(m[3]),
@@ -564,60 +580,133 @@
             return isNaN(date.getTime()) ? null : date;
         }
 
-        function parseExifDate(buffer) {
-            const view = new DataView(buffer);
-            if (view.byteLength < 12 || view.getUint16(0, false) !== 0xFFD8) return null;
+        function dmsRationalToDeg(dms, ref) {
+            if (!Array.isArray(dms) || dms.length < 3) return null;
+            const d = dms[0][0] / (dms[0][1] || 1);
+            const m = dms[1][0] / (dms[1][1] || 1);
+            const s = dms[2][0] / (dms[2][1] || 1);
+            let deg = d + m / 60 + s / 3600;
+            if (ref === 'S' || ref === 'W') deg = -deg;
+            return isNaN(deg) ? null : deg;
+        }
 
-            let offset = 2;
-            while (offset + 4 < view.byteLength) {
-                const marker = view.getUint16(offset, false);
-                offset += 2;
-                if (marker === 0xFFE1) {
-                    const length = view.getUint16(offset, false);
-                    if (readAscii(view, offset + 2, 4) !== 'Exif') {
-                        offset += length;
-                        continue;
-                    }
-                    const tiffStart = offset + 8;
-                    const littleEndian = view.getUint16(tiffStart, false) === 0x4949;
-                    const firstIfdOffset = view.getUint32(tiffStart + 4, littleEndian);
-                    const ifd0Start = tiffStart + firstIfdOffset;
+        function degToDmsRational(deg) {
+            const abs = Math.abs(deg);
+            const d = Math.floor(abs);
+            const minFloat = (abs - d) * 60;
+            const m = Math.floor(minFloat);
+            const s = Math.round((minFloat - m) * 60 * 10000);
+            return [[d, 1], [m, 1], [s, 10000]];
+        }
 
-                    const readIfd = (ifdStart) => {
-                        const result = {};
-                        if (ifdStart + 2 > view.byteLength) return result;
-                        const entries = view.getUint16(ifdStart, littleEndian);
-                        for (let i = 0; i < entries; i++) {
-                            const entryOffset = ifdStart + 2 + i * 12;
-                            if (entryOffset + 12 > view.byteLength) break;
-                            const tag = view.getUint16(entryOffset, littleEndian);
-                            const count = view.getUint32(entryOffset + 4, littleEndian);
-                            const valueOffset = view.getUint32(entryOffset + 8, littleEndian);
-                            if (tag === 0x8769) {
-                                result.exifIfdOffset = valueOffset;
-                            } else if (tag === 0x9003 || tag === 0x9004 || tag === 0x0132) {
-                                const str = readAscii(view, tiffStart + valueOffset, count);
-                                result[tag] = str;
-                            }
-                        }
-                        return result;
-                    };
+        function readFileAsDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
 
-                    const ifd0 = readIfd(ifd0Start);
-                    let dateStr = null;
-                    if (ifd0.exifIfdOffset) {
-                        const exifIfd = readIfd(tiffStart + ifd0.exifIfdOffset);
-                        dateStr = exifIfd[0x9003] || exifIfd[0x9004] || null;
-                    }
-                    if (!dateStr) dateStr = ifd0[0x0132] || null;
-                    return dateStr ? parseExifDateString(dateStr) : null;
-                } else if ((marker & 0xFF00) !== 0xFF00) {
-                    break;
-                } else {
-                    offset += view.getUint16(offset, false);
+        async function extractExifFromJpegFile(file) {
+            const out = { date: null, gps: null };
+            if (typeof piexif === 'undefined') return out;
+            try {
+                const dataUrl = await readFileAsDataUrl(file);
+                if (!dataUrl.startsWith('data:image/jpeg') && !dataUrl.startsWith('data:image/jpg')) {
+                    return out;
                 }
+                const exifObj = piexif.load(dataUrl);
+                const dateStr = (exifObj.Exif && (exifObj.Exif[piexif.ExifIFD.DateTimeOriginal] || exifObj.Exif[piexif.ExifIFD.DateTimeDigitized])) ||
+                                (exifObj['0th'] && exifObj['0th'][piexif.ImageIFD.DateTime]);
+                if (dateStr) {
+                    out.date = parseExifDateString(dateStr);
+                }
+                if (exifObj.GPS) {
+                    const lat = dmsRationalToDeg(exifObj.GPS[piexif.GPSIFD.GPSLatitude], exifObj.GPS[piexif.GPSIFD.GPSLatitudeRef]);
+                    const lng = dmsRationalToDeg(exifObj.GPS[piexif.GPSIFD.GPSLongitude], exifObj.GPS[piexif.GPSIFD.GPSLongitudeRef]);
+                    if (lat !== null && lng !== null) {
+                        out.gps = { lat, lng, source: '원본 EXIF' };
+                    }
+                }
+            } catch (e) {
+                console.warn('EXIF 파싱 스킵:', e);
             }
-            return null;
+            return out;
+        }
+
+        function formatExifDateTime(date) {
+            const d = date || new Date();
+            return `${d.getFullYear()}:${pad2(d.getMonth() + 1)}:${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+        }
+
+        function canvasToExifJpegDataUrl(canvas) {
+            const rawDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+            if (typeof piexif === 'undefined') return rawDataUrl;
+
+            try {
+                const dtStr = formatExifDateTime(state.dateObj);
+                const zeroth = {};
+                const exif = {};
+                const gps = {};
+
+                zeroth[piexif.ImageIFD.DateTime] = dtStr;
+                exif[piexif.ExifIFD.DateTimeOriginal] = dtStr;
+                exif[piexif.ExifIFD.DateTimeDigitized] = dtStr;
+
+                if (state.gps && typeof state.gps.lat === 'number' && typeof state.gps.lng === 'number') {
+                    gps[piexif.GPSIFD.GPSVersionID] = [2, 3, 0, 0];
+                    gps[piexif.GPSIFD.GPSLatitudeRef] = state.gps.lat >= 0 ? 'N' : 'S';
+                    gps[piexif.GPSIFD.GPSLatitude] = degToDmsRational(state.gps.lat);
+                    gps[piexif.GPSIFD.GPSLongitudeRef] = state.gps.lng >= 0 ? 'E' : 'W';
+                    gps[piexif.GPSIFD.GPSLongitude] = degToDmsRational(state.gps.lng);
+                }
+
+                const exifBytes = piexif.dump({ '0th': zeroth, 'Exif': exif, 'GPS': gps });
+                return piexif.insert(exifBytes, rawDataUrl);
+            } catch (err) {
+                console.warn('EXIF 삽입 오류:', err);
+                return rawDataUrl;
+            }
+        }
+
+        function dataUrlToBlob(dataUrl) {
+            const parts = dataUrl.split(',');
+            const mime = parts[0].match(/:(.*?);/)[1];
+            const binary = atob(parts[1]);
+            const len = binary.length;
+            const u8 = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                u8[i] = binary.charCodeAt(i);
+            }
+            return new Blob([u8], { type: mime });
+        }
+
+        function fetchCurrentGps(isManual = false) {
+            if (!('geolocation' in navigator)) {
+                if (isManual) showToast('이 기기에서는 GPS 위치 기능을 지원하지 않습니다.');
+                return;
+            }
+            if (isManual) {
+                gpsStatusText.textContent = '현재 GPS 위치 확인 중...';
+            }
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    state.gps = {
+                        lat: pos.coords.latitude,
+                        lng: pos.coords.longitude,
+                        source: '현재 GPS'
+                    };
+                    updateGpsUI();
+                    if (isManual) showToast('현재 GPS 좌표가 EXIF에 적용되었습니다.');
+                },
+                (err) => {
+                    console.warn('GPS 가져오기 실패:', err);
+                    updateGpsUI();
+                    if (isManual) showToast('위치 권한을 허용해 주세요.');
+                },
+                { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+            );
         }
 
         // ==========================================
@@ -666,20 +755,12 @@
 
             state.mirrorHorizontal = (source === 'front');
             updateMirrorToggleUI();
+            setStatus('사진 및 EXIF 정보를 불러오는 중...', 'loading');
 
-            setStatus('사진을 불러오는 중...', 'loading');
+            const exifData = await extractExifFromJpegFile(file);
 
-            let extractedDate = null;
-            try {
-                const slice = file.slice(0, 262144);
-                const buffer = await slice.arrayBuffer();
-                extractedDate = parseExifDate(buffer);
-            } catch (e) {
-                console.warn('EXIF 읽기 오류:', e);
-            }
-
-            if (extractedDate) {
-                state.dateObj = extractedDate;
+            if (exifData.date) {
+                state.dateObj = exifData.date;
                 state.exifSource = 'EXIF 촬영 시간';
                 exifBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> EXIF 인식`;
             } else if (file.lastModified) {
@@ -690,6 +771,15 @@
                 state.dateObj = new Date();
                 state.exifSource = '현재 시간';
                 exifBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span> 현재 시간`;
+            }
+
+            if (exifData.gps) {
+                state.gps = exifData.gps;
+                updateGpsUI();
+            } else {
+                state.gps = null;
+                updateGpsUI();
+                fetchCurrentGps(false);
             }
 
             syncDateInputs();
@@ -730,7 +820,7 @@
         }
 
         // ==========================================
-        // 6. 전(원본) & 후(타임스탬프) 2장 동시 렌더링
+        // 6. 전(원본) & 후(타임스탬프) 2장 렌더링
         // ==========================================
         function drawBaseImage(targetCtx, w, h) {
             targetCtx.save();
@@ -789,12 +879,13 @@
                 targetCtx.fillText(line, x, y);
             } else if (state.preset === 'retro') {
                 targetCtx.fillStyle = state.color;
-                targetCtx.shadowColor = state.color;
-                targetCtx.shadowBlur = Math.max(4, fontSize * 0.24);
+                targetCtx.shadowColor = 'rgba(255, 255, 255, 0.35)';
+                targetCtx.shadowBlur = Math.max(3, fontSize * 0.14);
                 targetCtx.shadowOffsetX = 0;
                 targetCtx.shadowOffsetY = 0;
                 targetCtx.fillText(line, x, y);
 
+                targetCtx.shadowColor = 'rgba(0, 0, 0, 0.45)';
                 targetCtx.shadowBlur = Math.max(2, fontSize * 0.08);
                 targetCtx.fillText(line, x, y);
             } else if (state.preset === 'yellow') {
@@ -820,13 +911,11 @@
             const w = state.image.naturalWidth;
             const h = state.image.naturalHeight;
 
-            // ① 전(원본) 캔버스
             beforeCanvas.width = w;
             beforeCanvas.height = h;
             beforeCtx.clearRect(0, 0, w, h);
             drawBaseImage(beforeCtx, w, h);
 
-            // ② 후(타임스탬프) 캔버스
             afterCanvas.width = w;
             afterCanvas.height = h;
             afterCtx.clearRect(0, 0, w, h);
@@ -916,14 +1005,8 @@
         }
 
         // ==========================================
-        // 7. 저장 기능 (사진 보관함 2장 저장 & 파일 다운로드)
+        // 7. 저장 기능 (EXIF GPS 포함 2장 저장)
         // ==========================================
-        function canvasToBlob(canvas) {
-            return new Promise((resolve) => {
-                canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.95);
-            });
-        }
-
         function triggerDownload(blob, filename) {
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -935,20 +1018,17 @@
             setTimeout(() => URL.revokeObjectURL(url), 2000);
         }
 
-        // 1) 아이폰 사진 보관함에 2장 한 번에 저장 (Web Share API)
         async function saveTwoToPhotos() {
             if (!state.image) return;
-            setStatus('사진 보관함 저장 준비 중...', 'loading');
+            setStatus('EXIF GPS 기록 및 저장 준비 중...', 'loading');
 
             try {
                 const prefix = getPhotoDatePrefix();
                 const beforeName = `${prefix}_1_원본.jpg`;
                 const afterName = `${prefix}_2_타임스탬프.jpg`;
 
-                const [beforeBlob, afterBlob] = await Promise.all([
-                    canvasToBlob(beforeCanvas),
-                    canvasToBlob(afterCanvas)
-                ]);
+                const beforeBlob = dataUrlToBlob(canvasToExifJpegDataUrl(beforeCanvas));
+                const afterBlob = dataUrlToBlob(canvasToExifJpegDataUrl(afterCanvas));
 
                 const beforeFile = new File([beforeBlob], beforeName, { type: 'image/jpeg' });
                 const afterFile = new File([afterBlob], afterName, { type: 'image/jpeg' });
@@ -960,7 +1040,6 @@
                     });
                     setStatus('공유 창에서 "2개의 이미지 저장"을 선택하면 사진 보관함에 저장됩니다.', 'success');
                 } else {
-                    // 공유 API 미지원(PC 등) 시 파일 다운로드로 폴백
                     await downloadTwoPhotos();
                 }
             } catch (err) {
@@ -974,20 +1053,17 @@
             }
         }
 
-        // 2) 파일로 다운로드 (다운로드 폴더)
         async function downloadTwoPhotos() {
             if (!state.image) return;
-            setStatus('전·후 2장 다운로드 중...', 'loading');
+            setStatus('EXIF GPS 포함 2장 다운로드 중...', 'loading');
 
             try {
                 const prefix = getPhotoDatePrefix();
                 const beforeName = `${prefix}_1_원본.jpg`;
                 const afterName = `${prefix}_2_타임스탬프.jpg`;
 
-                const [beforeBlob, afterBlob] = await Promise.all([
-                    canvasToBlob(beforeCanvas),
-                    canvasToBlob(afterCanvas)
-                ]);
+                const beforeBlob = dataUrlToBlob(canvasToExifJpegDataUrl(beforeCanvas));
+                const afterBlob = dataUrlToBlob(canvasToExifJpegDataUrl(afterCanvas));
 
                 triggerDownload(beforeBlob, beforeName);
                 setTimeout(() => {
@@ -995,7 +1071,7 @@
                 }, 450);
 
                 setStatus(`다운로드 완료: ${prefix}_1_원본 / _2_타임스탬프`, 'success');
-                showToast('2장 파일 다운로드를 시작했습니다.');
+                showToast('EXIF GPS가 포함된 2장 다운로드를 시작했습니다.');
             } catch (err) {
                 console.error(err);
                 setStatus('다운로드 중 오류가 발생했습니다.', 'error');
@@ -1037,6 +1113,8 @@
             renderBothCanvases();
             showToast(state.mirrorHorizontal ? '좌우 방향 유지(반전) 켜짐' : '좌우 반전 꺼짐');
         });
+
+        getGpsBtn.addEventListener('click', () => fetchCurrentGps(true));
 
         function onDateTimeChanged() {
             if (!dateInput.value) return;
@@ -1086,13 +1164,13 @@
                 state.preset = preset;
 
                 presetBtns.forEach((b) => {
-                    b.classList.remove('border-filmRed', 'border-iosBlue', 'border-[#FFD60A]');
+                    b.classList.remove('border-filmGreen', 'border-iosBlue', 'border-[#FFD60A]');
                     b.classList.add('border-transparent');
                 });
                 btn.classList.remove('border-transparent');
                 if (preset === 'retro') {
-                    btn.classList.add('border-filmRed');
-                    state.color = '#FF3B30';
+                    btn.classList.add('border-filmGreen');
+                    state.color = '#0B6623';
                 } else if (preset === 'yellow') {
                     btn.classList.add('border-[#FFD60A]');
                     state.color = '#FFD60A';
@@ -1149,8 +1227,8 @@
 
         previewModalBtn.addEventListener('click', () => {
             if (!state.image) return;
-            modalBeforeImg.src = beforeCanvas.toDataURL('image/jpeg', 0.95);
-            modalAfterImg.src = afterCanvas.toDataURL('image/jpeg', 0.95);
+            modalBeforeImg.src = canvasToExifJpegDataUrl(beforeCanvas);
+            modalAfterImg.src = canvasToExifJpegDataUrl(afterCanvas);
             resultModal.classList.remove('hidden');
             resultModal.classList.add('flex');
         });
@@ -1170,6 +1248,7 @@
         // 초기 세팅
         syncDateInputs();
         updateMirrorToggleUI();
+        updateGpsUI();
     </script>
 </body>
 </html>
