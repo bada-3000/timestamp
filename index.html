@@ -8,7 +8,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- HEIC -> JPEG 변환 라이브러리 (아이폰 HEIC 폴백용) -->
     <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js" defer></script>
-    <!-- ZIP 압축 라이브러리 (원본+편집 2컷 압축용) -->
+    <!-- ZIP 압축 라이브러리 (전·후 2장 압축용) -->
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -97,7 +97,7 @@
             </div>
             <div>
                 <h1 class="text-base font-bold tracking-tight text-white leading-tight">타임스탬프</h1>
-                <p class="text-[11px] text-zinc-400 leading-tight">원본+편집 2컷 ZIP 저장</p>
+                <p class="text-[11px] text-zinc-400 leading-tight">전·후 2장 생성 &amp; ZIP 압축</p>
             </div>
         </div>
 
@@ -138,8 +138,8 @@
                 </div>
                 <h2 class="text-xl font-bold text-white mb-2 pointer-events-none">전면 카메라로 촬영</h2>
                 <p class="text-sm text-zinc-400 mb-6 max-w-xs leading-relaxed pointer-events-none">
-                    좌우 방향을 유지해 촬영하고<br>
-                    원본+편집 2컷을 ZIP으로 압축 저장합니다.
+                    오버레이 전(원본)·후(타임스탬프) 2장을 만들고<br>
+                    현재일시 ZIP 파일로 압축 저장합니다.
                 </p>
                 <span class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-iosBlue hover:bg-blue-500 text-white font-semibold text-sm shadow-lg shadow-iosBlue/25 transition pointer-events-none">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -165,52 +165,73 @@
         <!-- 2. 에디터 영역 -->
         <section id="editorSection" class="hidden flex-col gap-5">
 
-            <!-- 미리보기 캔버스 카드 -->
-            <div class="relative w-full rounded-3xl bg-iosCard border border-white/10 p-2.5 shadow-2xl overflow-hidden flex flex-col items-center">
-                <div class="w-full flex items-center justify-between px-1.5 pb-2 text-[11px] text-zinc-400">
+            <!-- 전 / 후 2장 미리보기 카드 -->
+            <div class="relative w-full rounded-3xl bg-iosCard border border-white/10 p-2.5 shadow-2xl overflow-hidden flex flex-col gap-2.5">
+                <div class="w-full flex items-center justify-between px-1.5 text-[11px] text-zinc-400">
                     <span id="exifBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-iosElevated text-zinc-300 font-medium">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                         EXIF 인식됨
                     </span>
                     <div class="flex items-center gap-2">
-                        <!-- 좌우 방향 토글 버튼 -->
                         <button id="mirrorToggleBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-iosBlue/20 text-iosBlue border border-iosBlue/40 text-[11px] font-semibold active:scale-95 transition">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
                             </svg>
-                            <span id="mirrorToggleText">좌우반전 ON</span>
+                            <span id="mirrorToggleText">좌우유지 ON</span>
                         </button>
                         <span id="resolutionBadge" class="font-mono text-zinc-400">0 × 0</span>
                     </div>
                 </div>
 
-                <div class="w-full rounded-2xl overflow-hidden bg-black/60 flex items-center justify-center max-h-[55vh]">
-                    <canvas id="previewCanvas" class="max-w-full max-h-[55vh] w-auto h-auto object-contain block"></canvas>
+                <!-- 2장 나란히 비교 (전: 원본 / 후: 타임스탬프) -->
+                <div class="grid grid-cols-2 gap-2">
+                    <!-- 1) 오버레이 전 (원본) -->
+                    <div class="flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between px-1">
+                            <span class="text-[11px] font-semibold text-zinc-300">① 전 (원본)</span>
+                        </div>
+                        <div class="w-full rounded-2xl overflow-hidden bg-black/60 flex items-center justify-center max-h-[42vh] border border-white/5">
+                            <canvas id="beforeCanvas" class="max-w-full max-h-[42vh] w-auto h-auto object-contain block"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 2) 오버레이 후 (타임스탬프) -->
+                    <div class="flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between px-1">
+                            <span class="text-[11px] font-semibold text-filmRed">② 후 (타임스탬프)</span>
+                        </div>
+                        <div class="w-full rounded-2xl overflow-hidden bg-black/60 flex items-center justify-center max-h-[42vh] border border-filmRed/30">
+                            <canvas id="afterCanvas" class="max-w-full max-h-[42vh] w-auto h-auto object-contain block"></canvas>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <!-- 저장 액션 버튼 (메인: 2컷 ZIP 압축 저장) -->
+            <!-- 저장 액션 버튼 -->
             <div class="flex flex-col gap-2.5">
+                <!-- 메인: 전·후 2장 ZIP 압축 저장 -->
                 <button id="saveZipBtn" type="button" class="w-full py-4 px-5 rounded-2xl bg-iosBlue hover:bg-blue-500 active:scale-[0.98] text-white font-bold text-base shadow-lg shadow-iosBlue/25 flex items-center justify-center gap-2 transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
                     </svg>
-                    원본+편집 2컷 ZIP 압축 저장
+                    전·후 2장 ZIP 압축 저장
                 </button>
 
                 <div class="flex gap-2.5">
-                    <button id="saveSingleBtn" type="button" class="flex-1 py-3 px-4 rounded-2xl bg-iosCard hover:bg-iosElevated active:scale-[0.98] border border-white/10 text-zinc-200 font-semibold text-sm flex items-center justify-center gap-1.5 transition">
-                        <svg class="w-4 h-4 text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <!-- 전·후 사진 2장 보관함에 저장 -->
+                    <button id="saveTwoPhotosBtn" type="button" class="flex-1 py-3.5 px-4 rounded-2xl bg-iosCard hover:bg-iosElevated active:scale-[0.98] border border-white/10 text-white font-semibold text-sm flex items-center justify-center gap-1.5 transition">
+                        <svg class="w-4 h-4 text-iosBlue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"></path>
                         </svg>
-                        편집본만 저장
+                        전·후 사진 2장 저장
                     </button>
-                    <button id="previewModalBtn" type="button" title="길게 눌러 저장하기" class="px-4 py-3 rounded-2xl bg-iosCard hover:bg-iosElevated active:scale-[0.98] border border-white/10 text-zinc-200 font-medium text-sm flex items-center justify-center gap-1.5 transition">
+                    <!-- 길게 눌러 저장하기 모달 -->
+                    <button id="previewModalBtn" type="button" title="길게 눌러 저장하기" class="px-4 py-3.5 rounded-2xl bg-iosCard hover:bg-iosElevated active:scale-[0.98] border border-white/10 text-zinc-200 font-medium text-sm flex items-center justify-center gap-1.5 transition">
                         <svg class="w-4 h-4 text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
                         </svg>
-                        원본 보기
+                        크게 보기
                     </button>
                 </div>
             </div>
@@ -236,11 +257,11 @@
                 <div class="flex flex-col gap-1.5">
                     <label for="formatSelect" class="text-xs text-zinc-400 pl-1">표시 형식</label>
                     <select id="formatSelect" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
-                        <option value="korean_ts">TimeStamp :   26년12월27일  18시 42분 (기본)</option>
+                        <option value="korean_ts">TimeStamp :   26년12월27일  18시 55분 (기본)</option>
                         <option value="film">'26 12 27 (필름카메라 스타일)</option>
-                        <option value="dot_time">2026.12.27 18:42</option>
+                        <option value="dot_time">2026.12.27 18:55</option>
                         <option value="dash_date">2026-12-27</option>
-                        <option value="dash_sec">2026-12-27 18:42:00</option>
+                        <option value="dash_sec">2026-12-27 18:55:00</option>
                         <option value="korean">2026년 12월 27일</option>
                         <option value="english">DEC 27 2026</option>
                         <option value="custom">직접 입력</option>
@@ -249,7 +270,7 @@
 
                 <div class="flex flex-col gap-1.5">
                     <label for="customTextInput" class="text-xs text-zinc-400 pl-1">표시될 텍스트 (자유롭게 수정 가능)</label>
-                    <input type="text" id="customTextInput" placeholder="TimeStamp :   26년12월27일  18시 42분" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
+                    <input type="text" id="customTextInput" placeholder="TimeStamp :   26년12월27일  18시 55분" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
                 </div>
             </div>
 
@@ -326,13 +347,13 @@
         </section>
     </main>
 
-    <!-- 아이폰 길게 눌러 저장하기 모달 -->
+    <!-- 전/후 크게 보기 모달 (길게 눌러 저장용) -->
     <div id="resultModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
-        <div class="w-full max-w-lg rounded-3xl bg-iosCard border border-white/10 p-4 flex flex-col gap-3 shadow-2xl">
+        <div class="w-full max-w-lg rounded-3xl bg-iosCard border border-white/10 p-4 flex flex-col gap-3 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between px-1">
                 <div>
-                    <h3 class="text-base font-bold text-white">편집 이미지 미리보기</h3>
-                    <p class="text-xs text-zinc-400">아이폰에서는 이미지를 <b>길게 눌러</b> 사진에 저장할 수 있습니다.</p>
+                    <h3 class="text-base font-bold text-white">전·후 2장 크게 보기</h3>
+                    <p class="text-xs text-zinc-400">각 이미지를 <b>길게 눌러</b> 사진 보관함에 저장할 수 있습니다.</p>
                 </div>
                 <button id="closeModalBtn" type="button" class="w-8 h-8 rounded-full bg-iosElevated hover:bg-zinc-700 flex items-center justify-center text-zinc-300 transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -340,12 +361,21 @@
                     </svg>
                 </button>
             </div>
-            <div class="rounded-2xl overflow-hidden bg-black flex items-center justify-center max-h-[65vh]">
-                <img id="resultImage" alt="타임스탬프 적용 결과" class="max-w-full max-h-[65vh] object-contain">
+
+            <div class="flex flex-col gap-3">
+                <div>
+                    <p class="text-xs font-semibold text-zinc-300 mb-1 px-1">① 전 (원본)</p>
+                    <div class="rounded-2xl overflow-hidden bg-black flex items-center justify-center max-h-[34vh]">
+                        <img id="modalBeforeImg" alt="오버레이 전 원본" class="max-w-full max-h-[34vh] object-contain">
+                    </div>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold text-filmRed mb-1 px-1">② 후 (타임스탬프)</p>
+                    <div class="rounded-2xl overflow-hidden bg-black flex items-center justify-center max-h-[34vh]">
+                        <img id="modalAfterImg" alt="오버레이 후 타임스탬프" class="max-w-full max-h-[34vh] object-contain">
+                    </div>
+                </div>
             </div>
-            <button id="modalDownloadBtn" type="button" class="w-full py-3.5 rounded-2xl bg-iosBlue text-white font-semibold text-sm active:scale-[0.98] transition">
-                편집본 파일로 다운로드
-            </button>
         </div>
     </div>
 
@@ -360,7 +390,6 @@
         // ==========================================
         const state = {
             image: null,
-            fileName: 'photo_timestamp.jpg',
             dateObj: new Date(),
             exifSource: '현재 시간',
             format: 'korean_ts',
@@ -370,7 +399,7 @@
             fontSizeScale: 100,
             marginScale: 45,
             color: '#FF3B30',
-            mirrorHorizontal: false, // 전면 카메라 촬영 시 true로 자동 설정
+            mirrorHorizontal: false,
         };
 
         // ==========================================
@@ -384,8 +413,11 @@
         const statusDot = document.getElementById('statusDot');
         const statusText = document.getElementById('statusText');
 
-        const previewCanvas = document.getElementById('previewCanvas');
-        const ctx = previewCanvas.getContext('2d');
+        const beforeCanvas = document.getElementById('beforeCanvas');
+        const beforeCtx = beforeCanvas.getContext('2d');
+        const afterCanvas = document.getElementById('afterCanvas');
+        const afterCtx = afterCanvas.getContext('2d');
+
         const exifBadge = document.getElementById('exifBadge');
         const resolutionBadge = document.getElementById('resolutionBadge');
         const mirrorToggleBtn = document.getElementById('mirrorToggleBtn');
@@ -407,12 +439,12 @@
         const colorSwatches = document.querySelectorAll('.color-swatch');
 
         const saveZipBtn = document.getElementById('saveZipBtn');
-        const saveSingleBtn = document.getElementById('saveSingleBtn');
+        const saveTwoPhotosBtn = document.getElementById('saveTwoPhotosBtn');
         const previewModalBtn = document.getElementById('previewModalBtn');
         const resultModal = document.getElementById('resultModal');
         const closeModalBtn = document.getElementById('closeModalBtn');
-        const resultImage = document.getElementById('resultImage');
-        const modalDownloadBtn = document.getElementById('modalDownloadBtn');
+        const modalBeforeImg = document.getElementById('modalBeforeImg');
+        const modalAfterImg = document.getElementById('modalAfterImg');
         const toastEl = document.getElementById('toast');
 
         let toastTimer = null;
@@ -462,7 +494,7 @@
 
         function updateMirrorToggleUI() {
             if (state.mirrorHorizontal) {
-                mirrorToggleText.textContent = '좌우유지(반전) ON';
+                mirrorToggleText.textContent = '좌우유지 ON';
                 mirrorToggleBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-iosBlue/20 text-iosBlue border border-iosBlue/40 text-[11px] font-semibold active:scale-95 transition';
             } else {
                 mirrorToggleText.textContent = '좌우반전 OFF';
@@ -511,7 +543,7 @@
         }
 
         // ==========================================
-        // 4. 순수 JS JPEG EXIF 파서 (DateTimeOriginal)
+        // 4. 순수 JS JPEG EXIF 파서
         // ==========================================
         function readAscii(view, offset, length) {
             let str = '';
@@ -634,12 +666,10 @@
                 return;
             }
 
-            // 전면 카메라 촬영 시 좌우방향 유지(미러) 자동 활성화
             state.mirrorHorizontal = (source === 'front');
             updateMirrorToggleUI();
 
             setStatus('사진을 불러오는 중...', 'loading');
-            state.fileName = (file.name || 'photo').replace(/\.[^/.]+$/, '') + '_timestamp.jpg';
 
             let extractedDate = null;
             try {
@@ -691,15 +721,10 @@
                 headerActions.classList.remove('hidden');
                 headerActions.classList.add('flex');
 
-                setStatus(
-                    source === 'front'
-                        ? '전면 카메라 좌우방향 유지 적용 완료'
-                        : (extractedDate ? '촬영 날짜 자동 인식 완료' : '사진 불러오기 완료'),
-                    'success'
-                );
+                setStatus('전(원본)·후(타임스탬프) 2장 생성 완료', 'success');
 
                 document.fonts.ready.then(() => {
-                    renderCanvas();
+                    renderBothCanvases();
                 });
             } catch (err) {
                 console.error('이미지 로드 실패:', err);
@@ -709,7 +734,7 @@
         }
 
         // ==========================================
-        // 6. 캔버스 렌더링 (원본 해상도 + 좌우유지 + 2배 크기)
+        // 6. 전(원본) & 후(타임스탬프) 2장 동시 렌더링
         // ==========================================
         function drawBaseImage(targetCtx, w, h) {
             targetCtx.save();
@@ -735,18 +760,18 @@
             context.closePath();
         }
 
-        function setPresetFont(size) {
+        function setPresetFont(targetCtx, size) {
             if (state.preset === 'retro' || state.preset === 'yellow') {
-                ctx.font = `700 ${size}px "Share Tech Mono", "Noto Sans KR", -apple-system, monospace`;
+                targetCtx.font = `700 ${size}px "Share Tech Mono", "Noto Sans KR", -apple-system, monospace`;
             } else if (state.preset === 'modern') {
-                ctx.font = `700 ${size}px "Inter", "Noto Sans KR", -apple-system, sans-serif`;
+                targetCtx.font = `700 ${size}px "Inter", "Noto Sans KR", -apple-system, sans-serif`;
             } else {
-                ctx.font = `600 ${size}px "Inter", "Noto Sans KR", -apple-system, sans-serif`;
+                targetCtx.font = `600 ${size}px "Inter", "Noto Sans KR", -apple-system, sans-serif`;
             }
         }
 
-        function splitLinesIfNeeded(text, maxAllowedWidth) {
-            if (ctx.measureText(text).width <= maxAllowedWidth) {
+        function splitLinesIfNeeded(targetCtx, text, maxAllowedWidth) {
+            if (targetCtx.measureText(text).width <= maxAllowedWidth) {
                 return [text];
             }
             const tsMatch = text.match(/^(TimeStamp\s*:)\s+(.+)$/i);
@@ -761,51 +786,56 @@
             return [text];
         }
 
-        function drawStyledLine(line, x, y, fontSize) {
+        function drawStyledLine(targetCtx, line, x, y, fontSize) {
             if (state.preset === 'badge') {
-                ctx.fillStyle = state.color;
-                ctx.shadowColor = 'transparent';
-                ctx.fillText(line, x, y);
+                targetCtx.fillStyle = state.color;
+                targetCtx.shadowColor = 'transparent';
+                targetCtx.fillText(line, x, y);
             } else if (state.preset === 'retro') {
-                ctx.fillStyle = state.color;
-                ctx.shadowColor = state.color;
-                ctx.shadowBlur = Math.max(4, fontSize * 0.24);
-                ctx.shadowOffsetX = 0;
-                ctx.shadowOffsetY = 0;
-                ctx.fillText(line, x, y);
+                targetCtx.fillStyle = state.color;
+                targetCtx.shadowColor = state.color;
+                targetCtx.shadowBlur = Math.max(4, fontSize * 0.24);
+                targetCtx.shadowOffsetX = 0;
+                targetCtx.shadowOffsetY = 0;
+                targetCtx.fillText(line, x, y);
 
-                ctx.shadowBlur = Math.max(2, fontSize * 0.08);
-                ctx.fillText(line, x, y);
+                targetCtx.shadowBlur = Math.max(2, fontSize * 0.08);
+                targetCtx.fillText(line, x, y);
             } else if (state.preset === 'yellow') {
-                ctx.fillStyle = state.color;
-                ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-                ctx.shadowBlur = Math.max(3, fontSize * 0.14);
-                ctx.shadowOffsetX = Math.max(1, fontSize * 0.04);
-                ctx.shadowOffsetY = Math.max(1, fontSize * 0.04);
-                ctx.fillText(line, x, y);
+                targetCtx.fillStyle = state.color;
+                targetCtx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+                targetCtx.shadowBlur = Math.max(3, fontSize * 0.14);
+                targetCtx.shadowOffsetX = Math.max(1, fontSize * 0.04);
+                targetCtx.shadowOffsetY = Math.max(1, fontSize * 0.04);
+                targetCtx.fillText(line, x, y);
             } else {
-                ctx.fillStyle = state.color;
-                ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-                ctx.shadowBlur = Math.max(4, fontSize * 0.22);
-                ctx.shadowOffsetX = 0;
-                ctx.shadowOffsetY = Math.max(2, fontSize * 0.06);
-                ctx.fillText(line, x, y);
+                targetCtx.fillStyle = state.color;
+                targetCtx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+                targetCtx.shadowBlur = Math.max(4, fontSize * 0.22);
+                targetCtx.shadowOffsetX = 0;
+                targetCtx.shadowOffsetY = Math.max(2, fontSize * 0.06);
+                targetCtx.fillText(line, x, y);
             }
         }
 
-        function renderCanvas() {
+        function renderBothCanvases() {
             if (!state.image) return;
 
             const w = state.image.naturalWidth;
             const h = state.image.naturalHeight;
-            previewCanvas.width = w;
-            previewCanvas.height = h;
 
-            ctx.clearRect(0, 0, w, h);
-            // 1) 사진 그리기 (좌우방향 유지 적용)
-            drawBaseImage(ctx, w, h);
+            // ① 전(원본) 캔버스 렌더링
+            beforeCanvas.width = w;
+            beforeCanvas.height = h;
+            beforeCtx.clearRect(0, 0, w, h);
+            drawBaseImage(beforeCtx, w, h);
 
-            // 2) 타임스탬프 그리기 (글자는 정상 방향 유지)
+            // ② 후(타임스탬프) 캔버스 렌더링
+            afterCanvas.width = w;
+            afterCanvas.height = h;
+            afterCtx.clearRect(0, 0, w, h);
+            drawBaseImage(afterCtx, w, h);
+
             const text = (state.customText || '').trim();
             if (!text) return;
 
@@ -814,17 +844,17 @@
             let fontSize = Math.round(baseFontSize * (state.fontSizeScale / 100));
             const margin = Math.round(shortSide * (state.marginScale / 1000));
 
-            ctx.save();
-            setPresetFont(fontSize);
+            afterCtx.save();
+            setPresetFont(afterCtx, fontSize);
 
             const maxAllowedWidth = Math.max(120, w - margin * 2);
-            const lines = splitLinesIfNeeded(text, maxAllowedWidth);
+            const lines = splitLinesIfNeeded(afterCtx, text, maxAllowedWidth);
 
-            let maxLineWidth = Math.max(...lines.map((l) => ctx.measureText(l).width));
+            let maxLineWidth = Math.max(...lines.map((l) => afterCtx.measureText(l).width));
             if (maxLineWidth > maxAllowedWidth) {
                 fontSize = Math.max(14, Math.floor(fontSize * (maxAllowedWidth / maxLineWidth)));
-                setPresetFont(fontSize);
-                maxLineWidth = Math.max(...lines.map((l) => ctx.measureText(l).width));
+                setPresetFont(afterCtx, fontSize);
+                maxLineWidth = Math.max(...lines.map((l) => afterCtx.measureText(l).width));
             }
 
             const lineHeight = Math.round(fontSize * 1.25);
@@ -835,28 +865,28 @@
             const isBottom = state.position.startsWith('bottom');
 
             if (state.position === 'bottom-right') {
-                ctx.textAlign = 'right';
-                ctx.textBaseline = 'bottom';
+                afterCtx.textAlign = 'right';
+                afterCtx.textBaseline = 'bottom';
                 x = w - margin;
                 anchorY = h - margin;
             } else if (state.position === 'bottom-left') {
-                ctx.textAlign = 'left';
-                ctx.textBaseline = 'bottom';
+                afterCtx.textAlign = 'left';
+                afterCtx.textBaseline = 'bottom';
                 x = margin;
                 anchorY = h - margin;
             } else if (state.position === 'bottom-center') {
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'bottom';
+                afterCtx.textAlign = 'center';
+                afterCtx.textBaseline = 'bottom';
                 x = w / 2;
                 anchorY = h - margin;
             } else if (state.position === 'top-right') {
-                ctx.textAlign = 'right';
-                ctx.textBaseline = 'top';
+                afterCtx.textAlign = 'right';
+                afterCtx.textBaseline = 'top';
                 x = w - margin;
                 anchorY = margin;
             } else if (state.position === 'top-left') {
-                ctx.textAlign = 'left';
-                ctx.textBaseline = 'top';
+                afterCtx.textAlign = 'left';
+                afterCtx.textBaseline = 'top';
                 x = margin;
                 anchorY = margin;
             }
@@ -868,46 +898,33 @@
                 const boxH = totalHeight + padY * 2;
 
                 let boxX = x;
-                if (ctx.textAlign === 'right') boxX = x - maxLineWidth - padX;
-                else if (ctx.textAlign === 'center') boxX = x - maxLineWidth / 2 - padX;
+                if (afterCtx.textAlign === 'right') boxX = x - maxLineWidth - padX;
+                else if (afterCtx.textAlign === 'center') boxX = x - maxLineWidth / 2 - padX;
                 else boxX = x - padX;
 
                 const boxY = isBottom ? (anchorY - totalHeight - padY) : (anchorY - padY);
 
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
-                drawRoundedRect(ctx, boxX, boxY, boxW, boxH, fontSize * 0.28);
-                ctx.fill();
+                afterCtx.fillStyle = 'rgba(0, 0, 0, 0.62)';
+                drawRoundedRect(afterCtx, boxX, boxY, boxW, boxH, fontSize * 0.28);
+                afterCtx.fill();
             }
 
             lines.forEach((line, idx) => {
                 const lineY = isBottom
                     ? anchorY - (lines.length - 1 - idx) * lineHeight
                     : anchorY + idx * lineHeight;
-                drawStyledLine(line, x, lineY, fontSize);
+                drawStyledLine(afterCtx, line, x, lineY, fontSize);
             });
 
-            ctx.restore();
+            afterCtx.restore();
         }
 
         // ==========================================
-        // 7. 저장 기능 (원본+편집 2컷 ZIP 압축 & 단일 저장)
+        // 7. 저장 기능 (전·후 2장 ZIP 압축 & 2장 바로 저장)
         // ==========================================
-        function getEditedCanvasBlob() {
+        function canvasToBlob(canvas) {
             return new Promise((resolve) => {
-                previewCanvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.95);
-            });
-        }
-
-        function getOriginalCanvasBlob() {
-            return new Promise((resolve) => {
-                const w = state.image.naturalWidth;
-                const h = state.image.naturalHeight;
-                const offCanvas = document.createElement('canvas');
-                offCanvas.width = w;
-                offCanvas.height = h;
-                const offCtx = offCanvas.getContext('2d');
-                drawBaseImage(offCtx, w, h);
-                offCanvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.95);
+                canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.95);
             });
         }
 
@@ -922,6 +939,7 @@
             setTimeout(() => URL.revokeObjectURL(url), 1500);
         }
 
+        // 1) 전·후 2장 ZIP 압축 저장 (파일명: 현재일시.zip)
         async function saveTwoCutsAsZip() {
             if (!state.image) return;
             if (typeof JSZip === 'undefined') {
@@ -930,26 +948,26 @@
                 return;
             }
 
-            setStatus('원본+편집 2컷 ZIP 압축 중...', 'loading');
+            setStatus('전·후 2장 ZIP 압축 파일 생성 중...', 'loading');
 
             try {
                 const tsName = getCurrentTimestampFilename();
                 const zipFileName = `${tsName}.zip`;
-                const originalName = `original_${tsName}.jpg`;
-                const editedName = `timestamp_${tsName}.jpg`;
+                const beforeName = `before_${tsName}.jpg`;
+                const afterName = `after_${tsName}.jpg`;
 
-                const [originalBlob, editedBlob] = await Promise.all([
-                    getOriginalCanvasBlob(),
-                    getEditedCanvasBlob()
+                const [beforeBlob, afterBlob] = await Promise.all([
+                    canvasToBlob(beforeCanvas),
+                    canvasToBlob(afterCanvas)
                 ]);
 
-                if (!originalBlob || !editedBlob) {
+                if (!beforeBlob || !afterBlob) {
                     throw new Error('이미지 생성에 실패했습니다.');
                 }
 
                 const zip = new JSZip();
-                zip.file(originalName, originalBlob);
-                zip.file(editedName, editedBlob);
+                zip.file(beforeName, beforeBlob);
+                zip.file(afterName, afterBlob);
 
                 const zipBlob = await zip.generateAsync({
                     type: 'blob',
@@ -966,8 +984,8 @@
                     setStatus(`${zipFileName} 공유 시트가 열렸습니다. "파일에 저장"을 눌러주세요.`, 'success');
                 } else {
                     triggerDownload(zipBlob, zipFileName);
-                    setStatus(`${zipFileName} 다운로드가 시작되었습니다.`, 'success');
-                    showToast(`${zipFileName} 저장 완료!`);
+                    setStatus(`${zipFileName} 다운로드 완료 (전·후 2장 포함)`, 'success');
+                    showToast(`${zipFileName} 압축 저장 완료!`);
                 }
             } catch (err) {
                 if (err && err.name === 'AbortError') {
@@ -980,36 +998,43 @@
             }
         }
 
-        async function saveSingleImage() {
+        // 2) 전·후 사진 2장 보관함에 한 번에 저장
+        async function saveTwoPhotos() {
             if (!state.image) return;
-            setStatus('고화질 편집 이미지 생성 중...', 'loading');
+            setStatus('전·후 사진 2장 준비 중...', 'loading');
 
             try {
                 const tsName = getCurrentTimestampFilename();
-                const fileName = `timestamp_${tsName}.jpg`;
-                const blob = await getEditedCanvasBlob();
-                if (!blob) throw new Error('이미지 생성 실패');
+                const beforeName = `before_${tsName}.jpg`;
+                const afterName = `after_${tsName}.jpg`;
 
-                const file = new File([blob], fileName, { type: 'image/jpeg' });
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                const [beforeBlob, afterBlob] = await Promise.all([
+                    canvasToBlob(beforeCanvas),
+                    canvasToBlob(afterCanvas)
+                ]);
+
+                const beforeFile = new File([beforeBlob], beforeName, { type: 'image/jpeg' });
+                const afterFile = new File([afterBlob], afterName, { type: 'image/jpeg' });
+
+                if (navigator.canShare && navigator.canShare({ files: [beforeFile, afterFile] })) {
                     await navigator.share({
-                        files: [file],
-                        title: '타임스탬프 사진',
+                        files: [beforeFile, afterFile],
+                        title: '타임스탬프 전·후 2장',
                     });
-                    setStatus('공유 시트가 열렸습니다. "이미지 저장"을 눌러주세요.', 'success');
+                    setStatus('공유 시트가 열렸습니다. "2개의 이미지 저장"을 눌러주세요.', 'success');
                 } else {
-                    triggerDownload(blob, fileName);
-                    setStatus('편집 이미지 다운로드가 시작되었습니다.', 'success');
-                    showToast('이미지가 저장되었습니다.');
+                    triggerDownload(beforeBlob, beforeName);
+                    setTimeout(() => triggerDownload(afterBlob, afterName), 350);
+                    setStatus('전·후 사진 2장 다운로드를 시작했습니다.', 'success');
+                    showToast('전·후 사진 2장이 저장되었습니다.');
                 }
             } catch (err) {
                 if (err && err.name === 'AbortError') {
                     setStatus('저장이 취소되었습니다.', 'info');
                 } else {
                     console.error(err);
-                    const blob = await getEditedCanvasBlob();
-                    if (blob) triggerDownload(blob, `timestamp_${getCurrentTimestampFilename()}.jpg`);
-                    setStatus('파일로 다운로드를 시도했습니다.', 'info');
+                    setStatus('사진 저장 중 오류가 발생했습니다.', 'error');
+                    showToast('사진 저장에 실패했습니다.');
                 }
             }
         }
@@ -1045,7 +1070,7 @@
         mirrorToggleBtn.addEventListener('click', () => {
             state.mirrorHorizontal = !state.mirrorHorizontal;
             updateMirrorToggleUI();
-            renderCanvas();
+            renderBothCanvases();
             showToast(state.mirrorHorizontal ? '좌우 방향 유지(반전) 켜짐' : '좌우 반전 꺼짐');
         });
 
@@ -1058,7 +1083,7 @@
                 state.customText = formatDateText(state.dateObj, state.format);
                 customTextInput.value = state.customText;
             }
-            renderCanvas();
+            renderBothCanvases();
         }
 
         dateInput.addEventListener('input', onDateTimeChanged);
@@ -1070,14 +1095,14 @@
                 state.customText = formatDateText(state.dateObj, state.format);
                 customTextInput.value = state.customText;
             }
-            renderCanvas();
+            renderBothCanvases();
         });
 
         customTextInput.addEventListener('input', () => {
             state.format = 'custom';
             formatSelect.value = 'custom';
             state.customText = customTextInput.value;
-            renderCanvas();
+            renderBothCanvases();
         });
 
         resetToNowBtn.addEventListener('click', () => {
@@ -1087,7 +1112,7 @@
                 formatSelect.value = 'korean_ts';
             }
             syncDateInputs();
-            renderCanvas();
+            renderBothCanvases();
             showToast('현재 시간으로 설정되었습니다.');
         });
 
@@ -1113,7 +1138,7 @@
                 }
 
                 colorPicker.value = state.color;
-                renderCanvas();
+                renderBothCanvases();
             });
         });
 
@@ -1126,41 +1151,42 @@
                 });
                 btn.classList.remove('bg-iosElevated', 'text-zinc-300', 'font-medium');
                 btn.classList.add('bg-iosBlue', 'text-white', 'font-semibold');
-                renderCanvas();
+                renderBothCanvases();
             });
         });
 
         fontSizeSlider.addEventListener('input', () => {
             state.fontSizeScale = Number(fontSizeSlider.value);
             fontSizeVal.textContent = `${state.fontSizeScale}%`;
-            renderCanvas();
+            renderBothCanvases();
         });
 
         marginSlider.addEventListener('input', () => {
             state.marginScale = Number(marginSlider.value);
             marginVal.textContent = `${(state.marginScale / 10).toFixed(1)}%`;
-            renderCanvas();
+            renderBothCanvases();
         });
 
         colorSwatches.forEach((btn) => {
             btn.addEventListener('click', () => {
                 state.color = btn.dataset.color;
                 colorPicker.value = state.color;
-                renderCanvas();
+                renderBothCanvases();
             });
         });
 
         colorPicker.addEventListener('input', () => {
             state.color = colorPicker.value;
-            renderCanvas();
+            renderBothCanvases();
         });
 
         saveZipBtn.addEventListener('click', saveTwoCutsAsZip);
-        saveSingleBtn.addEventListener('click', saveSingleImage);
+        saveTwoPhotosBtn.addEventListener('click', saveTwoPhotos);
 
         previewModalBtn.addEventListener('click', () => {
             if (!state.image) return;
-            resultImage.src = previewCanvas.toDataURL('image/jpeg', 0.95);
+            modalBeforeImg.src = beforeCanvas.toDataURL('image/jpeg', 0.95);
+            modalAfterImg.src = afterCanvas.toDataURL('image/jpeg', 0.95);
             resultModal.classList.remove('hidden');
             resultModal.classList.add('flex');
         });
@@ -1177,15 +1203,7 @@
             }
         });
 
-        modalDownloadBtn.addEventListener('click', async () => {
-            const blob = await getEditedCanvasBlob();
-            if (blob) {
-                triggerDownload(blob, `timestamp_${getCurrentTimestampFilename()}.jpg`);
-                showToast('편집본 다운로드를 시작했습니다.');
-            }
-        });
-
-        // 초기 날짜 텍스트 및 미러 UI 세팅
+        // 초기 세팅
         syncDateInputs();
         updateMirrorToggleUI();
     </script>
