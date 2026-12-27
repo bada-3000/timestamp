@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>타임스탬프 포토 에디터</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- HEIC -> JPEG 변환 라이브러리 (아이폰 HEIC 폴백용) -->
+    <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js" defer></script>
+    <!-- Google Fonts: Inter, Noto Sans KR, Share Tech Mono (레트로 필름용) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans KR', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        retro: ['"Share Tech Mono"', 'monospace'],
+                    },
+                    colors: {
+                        iosBg: '#0A0A0C',
+                        iosCard: '#1C1C1E',
+                        iosElevated: '#2C2C2E',
+                        iosBlue: '#0A84FF',
+                        filmOrange: '#FF6B00',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 모바일 터치 및 스크롤 최적화 */
+        body {
+            background-color: #0A0A0C;
+            color: #F5F5F7;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        /* 커스텀 레인지 슬라이더 (iOS 스타일) */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: #3A3A3C;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #FFFFFF;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+            margin-top: -9px;
+            transition: transform 0.1s ease;
+        }
+        input[type="range"]:active::-webkit-slider-thumb {
+            transform: scale(1.12);
+        }
+
+        /* 컬러 피커 커스터마이징 */
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            padding: 0;
+            overflow: hidden;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-radius: 9999px;
+        }
+
+        /* 가로 스크롤바 숨기기 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* 안전한 하단 여백 (iOS 홈 인디케이터 대응) */
+        .pb-safe {
+            padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col selection:bg-iosBlue/30">
+
+    <!-- 상단 헤더 -->
+    <header class="sticky top-0 z-30 bg-iosBg/85 backdrop-blur-xl border-b border-white/10 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-filmOrange to-amber-500 flex items-center justify-center shadow-lg shadow-filmOrange/20">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <polyline points="12 7 12 12 15 15"></polyline>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-base font-bold tracking-tight text-white leading-tight">타임스탬프</h1>
+                <p class="text-[11px] text-zinc-400 leading-tight">원본 화질 날짜 오버레이</p>
+            </div>
+        </div>
+
+        <!-- 헤더 우측 액션 (사진이 로드되었을 때 표시) -->
+        <div id="headerActions" class="hidden items-center gap-2">
+            <!-- 네이티브 파일 입력 오버레이 방식 적용 -->
+            <label class="relative overflow-hidden px-3.5 py-2 rounded-full bg-iosElevated hover:bg-zinc-700 active:scale-95 text-xs font-medium text-zinc-200 transition cursor-pointer select-none inline-flex items-center justify-center">
+                <span>사진 변경</span>
+                <input type="file" accept="image/*,.heic,.heif" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="다른 사진 선택">
+            </label>
+        </div>
+    </header>
+
+    <!-- 상단 상태 표시줄 -->
+    <div id="statusBar" class="w-full bg-iosCard/90 border-b border-white/5 px-4 py-2 text-xs flex items-center justify-center gap-2 text-zinc-300">
+        <span id="statusDot" class="w-2 h-2 rounded-full bg-iosBlue shrink-0"></span>
+        <span id="statusText" class="truncate">사진을 선택해 주세요</span>
+    </div>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="flex-1 w-full max-w-2xl mx-auto px-4 pt-4 pb-safe flex flex-col gap-5">
+
+        <!-- 1. 초기 업로드 안내 영역 (사진 미선택 시 표시) -->
+        <section id="uploadSection" class="flex-1 flex flex-col items-center justify-center py-6">
+            <!-- 네이티브 파일 입력이 전체 영역을 투명하게 덮어 직접 탭되도록 구현 -->
+            <div id="dropZone" class="relative overflow-hidden w-full rounded-3xl bg-iosCard border-2 border-dashed border-zinc-700 hover:border-iosBlue/70 active:scale-[0.99] transition-all p-8 sm:p-12 flex flex-col items-center text-center cursor-pointer shadow-2xl">
+                <input type="file" id="fileInput" accept="image/*,.heic,.heif" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="사진 보관함에서 사진 선택">
+
+                <div class="w-20 h-20 rounded-3xl bg-iosElevated flex items-center justify-center mb-5 shadow-inner pointer-events-none">
+                    <svg class="w-10 h-10 text-iosBlue" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
+                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                        <polyline points="21 15 16 10 5 21"></polyline>
+                    </svg>
+                </div>
+                <h2 class="text-xl font-bold text-white mb-2 pointer-events-none">사진을 선택하세요</h2>
+                <p class="text-sm text-zinc-400 mb-6 max-w-xs leading-relaxed pointer-events-none">
+                    아이폰 사진 보관함에서 사진을 불러오면<br>
+                    촬영 날짜(EXIF)를 자동으로 인식합니다.
+                </p>
+                <span class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-iosBlue hover:bg-blue-500 text-white font-semibold text-sm shadow-lg shadow-iosBlue/25 transition pointer-events-none">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    사진 보관함 열기
+                </span>
+                <p class="text-xs text-zinc-500 mt-5 pointer-events-none">
+                    JPEG, PNG 및 아이폰 HEIC 포맷을 지원합니다.
+                </p>
+            </div>
+        </section>
+
+        <!-- 2. 에디터 영역 (사진 선택 후 표시) -->
+        <section id="editorSection" class="hidden flex-col gap-5">
+
+            <!-- 미리보기 캔버스 카드 -->
+            <div class="relative w-full rounded-3xl bg-iosCard border border-white/10 p-2.5 shadow-2xl overflow-hidden flex flex-col items-center">
+                <!-- 원본 해상도 및 EXIF 상태 배지 -->
+                <div class="w-full flex items-center justify-between px-1.5 pb-2 text-[11px] text-zinc-400">
+                    <span id="exifBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-iosElevated text-zinc-300 font-medium">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                        EXIF 인식됨
+                    </span>
+                    <span id="resolutionBadge" class="font-mono text-zinc-400">0 × 0</span>
+                </div>
+
+                <!-- 캔버스 컨테이너 -->
+                <div class="w-full rounded-2xl overflow-hidden bg-black/60 flex items-center justify-center max-h-[55vh]">
+                    <canvas id="previewCanvas" class="max-w-full max-h-[55vh] w-auto h-auto object-contain block"></canvas>
+                </div>
+            </div>
+
+            <!-- 저장 액션 버튼 -->
+            <div class="flex gap-2.5">
+                <button id="saveBtn" type="button" class="flex-1 py-4 px-5 rounded-2xl bg-iosBlue hover:bg-blue-500 active:scale-[0.98] text-white font-bold text-base shadow-lg shadow-iosBlue/25 flex items-center justify-center gap-2 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"></path>
+                    </svg>
+                    사진 저장하기
+                </button>
+                <button id="previewModalBtn" type="button" title="길게 눌러 저장하기" class="px-4 py-4 rounded-2xl bg-iosCard hover:bg-iosElevated active:scale-[0.98] border border-white/10 text-zinc-200 font-medium text-sm flex items-center justify-center gap-1.5 transition">
+                    <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                    </svg>
+                    <span class="hidden sm:inline">원본 보기</span>
+                </button>
+            </div>
+
+            <!-- 컨트롤 패널: 날짜 및 시간 -->
+            <div class="rounded-3xl bg-iosCard border border-white/10 p-4 sm:p-5 flex flex-col gap-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-white">날짜 및 시간</h3>
+                    <button id="resetToNowBtn" type="button" class="text-xs text-iosBlue hover:underline font-medium">현재 시간으로</button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="flex flex-col gap-1.5">
+                        <label for="dateInput" class="text-xs text-zinc-400 pl-1">날짜</label>
+                        <input type="date" id="dateInput" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label for="timeInput" class="text-xs text-zinc-400 pl-1">시간</label>
+                        <input type="time" id="timeInput" step="1" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
+                    </div>
+                </div>
+
+                <!-- 표시 형식 선택 -->
+                <div class="flex flex-col gap-1.5">
+                    <label for="formatSelect" class="text-xs text-zinc-400 pl-1">표시 형식</label>
+                    <select id="formatSelect" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
+                        <option value="film">'26 12 27 (필름카메라 스타일)</option>
+                        <option value="dot_time">2026.12.27 15:05</option>
+                        <option value="dash_date">2026-12-27</option>
+                        <option value="dash_sec">2026-12-27 15:05:00</option>
+                        <option value="korean">2026년 12월 27일</option>
+                        <option value="english">DEC 27 2026</option>
+                        <option value="custom">직접 입력</option>
+                    </select>
+                </div>
+
+                <!-- 표시 텍스트 직접 수정 -->
+                <div class="flex flex-col gap-1.5">
+                    <label for="customTextInput" class="text-xs text-zinc-400 pl-1">표시될 텍스트 (자유롭게 수정 가능)</label>
+                    <input type="text" id="customTextInput" placeholder="예: '26 12 27" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
+                </div>
+            </div>
+
+            <!-- 컨트롤 패널: 스타일 및 위치 -->
+            <div class="rounded-3xl bg-iosCard border border-white/10 p-4 sm:p-5 flex flex-col gap-5">
+                <h3 class="text-sm font-bold text-white">스타일 및 위치</h3>
+
+                <!-- 스타일 프리셋 -->
+                <div class="flex flex-col gap-2">
+                    <span class="text-xs text-zinc-400 pl-1">스타일 프리셋</span>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="presetGroup">
+                        <button type="button" data-preset="retro" class="preset-btn py-3 px-2 rounded-2xl border-2 border-filmOrange bg-iosElevated flex flex-col items-center gap-1 transition active:scale-95">
+                            <span class="font-retro text-base text-filmOrange drop-shadow-[0_0_6px_rgba(255,107,0,0.8)]">'26 12 27</span>
+                            <span class="text-[11px] font-medium text-zinc-300">레트로 필름</span>
+                        </button>
+                        <button type="button" data-preset="modern" class="preset-btn py-3 px-2 rounded-2xl border-2 border-transparent bg-iosElevated flex flex-col items-center gap-1 transition active:scale-95">
+                            <span class="font-sans text-sm font-semibold text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">2026.12.27</span>
+                            <span class="text-[11px] font-medium text-zinc-300">모던 화이트</span>
+                        </button>
+                        <button type="button" data-preset="badge" class="preset-btn py-3 px-2 rounded-2xl border-2 border-transparent bg-iosElevated flex flex-col items-center gap-1 transition active:scale-95">
+                            <span class="px-2 py-0.5 rounded-md bg-black/70 text-xs font-medium text-white">2026.12.27</span>
+                            <span class="text-[11px] font-medium text-zinc-300">다크 배지</span>
+                        </button>
+                        <button type="button" data-preset="yellow" class="preset-btn py-3 px-2 rounded-2xl border-2 border-transparent bg-iosElevated flex flex-col items-center gap-1 transition active:scale-95">
+                            <span class="font-retro text-base text-[#FFD60A] drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">'26 12 27</span>
+                            <span class="text-[11px] font-medium text-zinc-300">클래식 옐로우</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 위치 선택 -->
+                <div class="flex flex-col gap-2">
+                    <span class="text-xs text-zinc-400 pl-1">위치</span>
+                    <div class="grid grid-cols-3 sm:grid-cols-5 gap-2" id="positionGroup">
+                        <button type="button" data-pos="bottom-right" class="pos-btn py-2.5 px-2 rounded-xl text-xs font-semibold bg-iosBlue text-white transition active:scale-95">우측 하단</button>
+                        <button type="button" data-pos="bottom-left" class="pos-btn py-2.5 px-2 rounded-xl text-xs font-medium bg-iosElevated text-zinc-300 transition active:scale-95">좌측 하단</button>
+                        <button type="button" data-pos="bottom-center" class="pos-btn py-2.5 px-2 rounded-xl text-xs font-medium bg-iosElevated text-zinc-300 transition active:scale-95">하단 중앙</button>
+                        <button type="button" data-pos="top-right" class="pos-btn py-2.5 px-2 rounded-xl text-xs font-medium bg-iosElevated text-zinc-300 transition active:scale-95">우측 상단</button>
+                        <button type="button" data-pos="top-left" class="pos-btn py-2.5 px-2 rounded-xl text-xs font-medium bg-iosElevated text-zinc-300 transition active:scale-95">좌측 상단</button>
+                    </div>
+                </div>
+
+                <!-- 크기 / 여백 / 색상 조절 -->
+                <div class="flex flex-col gap-4 pt-1">
+                    <!-- 글자 크기 -->
+                    <div class="flex flex-col gap-2">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-zinc-400 pl-1">글자 크기</span>
+                            <span id="fontSizeVal" class="font-mono text-zinc-300">100%</span>
+                        </div>
+                        <input type="range" id="fontSizeSlider" min="50" max="200" value="100" class="w-full">
+                    </div>
+
+                    <!-- 여백 조절 -->
+                    <div class="flex flex-col gap-2">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-zinc-400 pl-1">모서리 여백</span>
+                            <span id="marginVal" class="font-mono text-zinc-300">4.5%</span>
+                        </div>
+                        <input type="range" id="marginSlider" min="15" max="120" value="45" class="w-full">
+                    </div>
+
+                    <!-- 글자 색상 -->
+                    <div class="flex items-center justify-between pt-1">
+                        <span class="text-xs text-zinc-400 pl-1">글자 색상</span>
+                        <div class="flex items-center gap-2.5">
+                            <!-- 빠른 색상 스와치 -->
+                            <button type="button" data-color="#FF6B00" class="color-swatch w-7 h-7 rounded-full bg-[#FF6B00] border-2 border-white/20 active:scale-90 transition" aria-label="오렌지"></button>
+                            <button type="button" data-color="#FFFFFF" class="color-swatch w-7 h-7 rounded-full bg-[#FFFFFF] border-2 border-white/20 active:scale-90 transition" aria-label="화이트"></button>
+                            <button type="button" data-color="#FFD60A" class="color-swatch w-7 h-7 rounded-full bg-[#FFD60A] border-2 border-white/20 active:scale-90 transition" aria-label="옐로우"></button>
+                            <button type="button" data-color="#FF3B30" class="color-swatch w-7 h-7 rounded-full bg-[#FF3B30] border-2 border-white/20 active:scale-90 transition" aria-label="레드"></button>
+                            <div class="w-px h-5 bg-zinc-700 mx-0.5"></div>
+                            <label class="relative flex items-center gap-2 cursor-pointer">
+                                <input type="color" id="colorPicker" value="#FF6B00" class="w-8 h-8 rounded-full cursor-pointer border-2 border-white/30">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- 아이폰 길게 눌러 저장하기 모달 -->
+    <div id="resultModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
+        <div class="w-full max-w-lg rounded-3xl bg-iosCard border border-white/10 p-4 flex flex-col gap-3 shadow-2xl">
+            <div class="flex items-center justify-between px-1">
+                <div>
+                    <h3 class="text-base font-bold text-white">원본 이미지 미리보기</h3>
+                    <p class="text-xs text-zinc-400">아이폰에서는 이미지를 <b>길게 눌러</b> 사진에 저장할 수 있습니다.</p>
+                </div>
+                <button id="closeModalBtn" type="button" class="w-8 h-8 rounded-full bg-iosElevated hover:bg-zinc-700 flex items-center justify-center text-zinc-300 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="rounded-2xl overflow-hidden bg-black flex items-center justify-center max-h-[65vh]">
+                <img id="resultImage" alt="타임스탬프 적용 결과" class="max-w-full max-h-[65vh] object-contain">
+            </div>
+            <button id="modalDownloadBtn" type="button" class="w-full py-3.5 rounded-2xl bg-iosBlue text-white font-semibold text-sm active:scale-[0.98] transition">
+                파일로 다운로드
+            </button>
+        </div>
+    </div>
+
+    <!-- 토스트 알림 (alert() 대체) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-zinc-800/95 border border-white/15 text-white text-sm font-medium shadow-2xl backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 translate-y-3 whitespace-nowrap">
+        알림 메시지
+    </div>
+
+    <script>
+        /**
+         * 아이폰 타임스탬프 포토 에디터
+         * - 순수 JS JPEG EXIF(DateTimeOriginal 0x9003) 파서 내장
+         * - 원본 해상도 유지 Canvas 렌더링
+         * - iOS Safari Web Share API 우선 저장 및 폴백 지원
+         */
+
+        // ==========================================
+        // 1. 상태 관리 (Application State)
+        // ==========================================
+        const state = {
+            image: null,          // 로드된 HTMLImageElement
+            fileName: 'photo.jpg',
+            dateObj: new Date(),  // 추출 또는 수정된 Date 객체
+            exifSource: '현재 시간', // 'EXIF 촬영 시간' | '파일 수정 시간' | '현재 시간'
+            format: 'film',       // 표시 형식
+            customText: '',       // 최종 렌더링 텍스트
+            preset: 'retro',      // 'retro' | 'modern' | 'badge'
+            position: 'bottom-right', // 위치
+            fontSizeScale: 100,   // 50 ~ 200 (%)
+            marginScale: 45,      // 15 ~ 120 (1.5% ~ 12.0%)
+            color: '#FF6B00',     // 텍스트 색상
+        };
+
+        // ==========================================
+        // 2. DOM 요소 참조
+        // ==========================================
+        const fileInputs = document.querySelectorAll('.photo-file-input');
+        const dropZone = document.getElementById('dropZone');
+        const uploadSection = document.getElementById('uploadSection');
+        const editorSection = document.getElementById('editorSection');
+        const headerActions = document.getElementById('headerActions');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+
+        const previewCanvas = document.getElementById('previewCanvas');
+// ... existing code ... -->
+        // ==========================================
+        // 3. 유틸리티 함수 (상태바, Toast, 날짜 포맷팅)
+        // ==========================================
+        /**
+         * 상단 상태 표시줄 업데이트
+         * @param {string} message - 표시할 메시지
+         * @param {'info'|'loading'|'success'|'error'} type - 상태 유형
+         */
+        function setStatus(message, type = 'info') {
+            statusText.textContent = message;
+            statusDot.className = 'w-2 h-2 rounded-full shrink-0';
+            if (type === 'loading') {
+                statusDot.classList.add('bg-amber-400', 'animate-pulse');
+            } else if (type === 'success') {
+                statusDot.classList.add('bg-emerald-400');
+            } else if (type === 'error') {
+                statusDot.classList.add('bg-red-500');
+            } else {
+                statusDot.classList.add('bg-iosBlue');
+            }
+        }
+
+        function showToast(message) {
+// ... existing code ... -->
+            switch (format) {
+                case 'film':
+                    return `'${yy} ${mm} ${dd}`;
+                case 'dot_time':
+                    return `${yyyy}.${mm}.${dd} ${hh}:${min}`;
+                case 'dash_date':
+                    return `${yyyy}-${mm}-${dd}`;
+                case 'dash_sec':
+                    return `${yyyy}-${mm}-${dd} ${hh}:${min}:${sec}`;
+                case 'korean':
+                    return `${yyyy}년 ${date.getMonth() + 1}월 ${date.getDate()}일`;
+                case 'english':
+                    return `${monthsEn[date.getMonth()]} ${dd} ${yyyy}`;
+                default:
+                    return state.customText || `'${yy} ${mm} ${dd}`;
+            }
+        }
+// ... existing code ... -->
+        // ==========================================
+        // 5. 사진 불러오기 처리 (EXIF 추출 + HEIC 변환 폴백)
+        // ==========================================
+        function loadImageFromBlob(blob) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(blob);
+                const img = new Image();
+                img.onload = () => {
+                    URL.revokeObjectURL(url);
+                    resolve(img);
+                };
+                img.onerror = (err) => {
+                    URL.revokeObjectURL(url);
+                    reject(err);
+                };
+                img.src = url;
+            });
+        }
+
+        async function convertHeicToJpeg(file) {
+            if (typeof heic2any === 'undefined') {
+                throw new Error('HEIC 변환 라이브러리를 불러오지 못했습니다.');
+            }
+            const converted = await heic2any({
+                blob: file,
+                toType: 'image/jpeg',
+                quality: 0.92
+            });
+            return Array.isArray(converted) ? converted[0] : converted;
+        }
+
+        async function handleFile(file) {
+            if (!file) return;
+
+            const fileNameLower = (file.name || '').toLowerCase();
+            const isHeic = file.type === 'image/heic' || file.type === 'image/heif' ||
+                           fileNameLower.endsWith('.heic') || fileNameLower.endsWith('.heif');
+
+            if (!file.type.startsWith('image/') && !isHeic) {
+                setStatus('이미지 파일만 선택할 수 있습니다.', 'error');
+                showToast('이미지 파일만 선택할 수 있습니다.');
+                return;
+            }
+
+            setStatus('사진을 불러오는 중...', 'loading');
+            state.fileName = (file.name || 'photo').replace(/\.[^/.]+$/, '') + '_timestamp.jpg';
+
+            // 1) EXIF 날짜 추출 시도 (앞부분 256KB 읽기)
+            let extractedDate = null;
+            try {
+                const slice = file.slice(0, 262144);
+                const buffer = await slice.arrayBuffer();
+                extractedDate = parseExifDate(buffer);
+            } catch (e) {
+                console.warn('EXIF 읽기 오류:', e);
+            }
+
+            if (extractedDate) {
+                state.dateObj = extractedDate;
+                state.exifSource = 'EXIF 촬영 시간';
+                exifBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> EXIF 촬영 날짜 자동 인식`;
+            } else if (file.lastModified) {
+                state.dateObj = new Date(file.lastModified);
+                state.exifSource = '파일 수정 시간';
+                exifBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> 파일 날짜 사용 (EXIF 없음)`;
+            } else {
+                state.dateObj = new Date();
+                state.exifSource = '현재 시간';
+                exifBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span> 현재 시간 사용`;
+            }
+
+            syncDateInputs();
+
+            // 2) 이미지 로드 (HEIC 감지 또는 기본 로드 실패 시 heic2any 폴백)
+            try {
+                let img = null;
+                if (isHeic) {
+                    setStatus('아이폰 HEIC 사진 변환 중... (잠시만 기다려주세요)', 'loading');
+                    const jpegBlob = await convertHeicToJpeg(file);
+                    img = await loadImageFromBlob(jpegBlob);
+                } else {
+                    try {
+                        img = await loadImageFromBlob(file);
+                    } catch (loadErr) {
+                        // 기본 브라우저 디코딩 실패 시 HEIC 변환 폴백 시도
+                        setStatus('이미지 포맷 변환 시도 중...', 'loading');
+                        const jpegBlob = await convertHeicToJpeg(file);
+                        img = await loadImageFromBlob(jpegBlob);
+                    }
+                }
+
+                state.image = img;
+                resolutionBadge.textContent = `${img.naturalWidth} × ${img.naturalHeight}`;
+
+                // UI 전환
+                uploadSection.classList.add('hidden');
+                editorSection.classList.remove('hidden');
+                editorSection.classList.add('flex');
+                headerActions.classList.remove('hidden');
+                headerActions.classList.add('flex');
+
+                setStatus(
+                    extractedDate ? '촬영 날짜 자동 인식 완료' : '사진 불러오기 완료 (날짜를 확인해 주세요)',
+                    'success'
+                );
+
+                // 폰트 로드 완료 후 렌더링
+                document.fonts.ready.then(() => {
+                    renderCanvas();
+                });
+            } catch (err) {
+                console.error('이미지 로드 실패:', err);
+                setStatus('사진을 읽지 못했습니다. 다른 사진이나 JPEG 형식을 선택해 주세요.', 'error');
+                showToast('사진을 불러오지 못했습니다.');
+            }
+        }
+// ... existing code ... -->
+            // 프리셋별 폰트 설정
+            if (state.preset === 'retro' || state.preset === 'yellow') {
+                ctx.font = `600 ${fontSize}px "Share Tech Mono", "Courier New", monospace`;
+            } else if (state.preset === 'modern') {
+                ctx.font = `600 ${fontSize}px "Inter", "Noto Sans KR", -apple-system, sans-serif`;
+            } else {
+                // badge
+                ctx.font = `500 ${fontSize}px "Inter", "Noto Sans KR", -apple-system, sans-serif`;
+            }
+// ... existing code ... -->
+            } else if (state.preset === 'retro') {
+                // 필름 카메라 특유의 은은한 오렌지/네온 글로우 효과
+                ctx.fillStyle = state.color;
+
+                // 외곽 글로우
+                ctx.shadowColor = state.color;
+                ctx.shadowBlur = Math.max(4, fontSize * 0.28);
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 0;
+                ctx.fillText(text, x, y);
+
+                // 선명한 코어 텍스트
+                ctx.shadowBlur = Math.max(2, fontSize * 0.08);
+                ctx.fillText(text, x, y);
+
+            } else if (state.preset === 'yellow') {
+                // 클래식 옐로우 (선명한 검정 외곽 그림자)
+                ctx.fillStyle = state.color;
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+                ctx.shadowBlur = Math.max(3, fontSize * 0.14);
+                ctx.shadowOffsetX = Math.max(1, fontSize * 0.04);
+                ctx.shadowOffsetY = Math.max(1, fontSize * 0.04);
+                ctx.fillText(text, x, y);
+
+            } else {
+                // 모던 화이트 (부드러운 드롭 섀도우)
+                ctx.fillStyle = state.color;
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+                ctx.shadowBlur = Math.max(4, fontSize * 0.22);
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = Math.max(2, fontSize * 0.06);
+                ctx.fillText(text, x, y);
+            }
+// ... existing code ... -->
+        // ==========================================
+        // 8. 이벤트 리스너 바인딩
+        // ==========================================
+
+        // 모든 네이티브 파일 입력(초기 업로드 영역 + 헤더 사진 변경 버튼)에 change 이벤트 연결
+        fileInputs.forEach((input) => {
+            input.addEventListener('change', async (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (file) {
+                    await handleFile(file);
+                }
+                // 같은 사진을 다시 선택해도 change 이벤트가 발생하도록 초기화
+                e.target.value = '';
+            });
+        });
+
+        // 드래그 앤 드롭 지원
+// ... existing code ... -->
+        // 스타일 프리셋 선택
+        presetBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const preset = btn.dataset.preset;
+                state.preset = preset;
+
+                // 버튼 활성화 스타일 업데이트
+                presetBtns.forEach((b) => {
+                    b.classList.remove('border-filmOrange', 'border-iosBlue', 'border-[#FFD60A]');
+                    b.classList.add('border-transparent');
+                });
+                btn.classList.remove('border-transparent');
+                if (preset === 'retro') {
+                    btn.classList.add('border-filmOrange');
+                    state.color = '#FF6B00';
+                } else if (preset === 'yellow') {
+                    btn.classList.add('border-[#FFD60A]');
+                    state.color = '#FFD60A';
+                } else {
+                    btn.classList.add('border-iosBlue');
+                    state.color = '#FFFFFF';
+                }
+
+                colorPicker.value = state.color;
+                renderCanvas();
+            });
+        });
+// ... existing code ... -->
