@@ -32,15 +32,12 @@
         }
     </script>
     <style>
-        /* 모바일 터치 및 스크롤 최적화 */
         body {
             background-color: #0A0A0C;
             color: #F5F5F7;
             -webkit-tap-highlight-color: transparent;
             overscroll-behavior-y: none;
         }
-
-        /* 커스텀 레인지 슬라이더 (iOS 스타일) */
         input[type="range"] {
             -webkit-appearance: none;
             appearance: none;
@@ -66,8 +63,6 @@
         input[type="range"]:active::-webkit-slider-thumb {
             transform: scale(1.12);
         }
-
-        /* 컬러 피커 커스터마이징 */
         input[type="color"] {
             -webkit-appearance: none;
             border: none;
@@ -81,17 +76,6 @@
             border: none;
             border-radius: 9999px;
         }
-
-        /* 가로 스크롤바 숨기기 */
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-
-        /* 안전한 하단 여백 (iOS 홈 인디케이터 대응) */
         .pb-safe {
             padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
         }
@@ -114,9 +98,7 @@
             </div>
         </div>
 
-        <!-- 헤더 우측 액션 (사진이 로드되었을 때 표시) -->
         <div id="headerActions" class="hidden items-center gap-2">
-            <!-- 네이티브 파일 입력 오버레이 방식 적용 -->
             <label class="relative overflow-hidden px-3.5 py-2 rounded-full bg-iosElevated hover:bg-zinc-700 active:scale-95 text-xs font-medium text-zinc-200 transition cursor-pointer select-none inline-flex items-center justify-center">
                 <span>사진 변경</span>
                 <input type="file" accept="image/*,.heic,.heif" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="다른 사진 선택">
@@ -130,12 +112,11 @@
         <span id="statusText" class="truncate">사진을 선택해 주세요</span>
     </div>
 
-    <!-- 메인 컨텐츠 영역 -->
+    <!-- 메인 컨텐츠 -->
     <main class="flex-1 w-full max-w-2xl mx-auto px-4 pt-4 pb-safe flex flex-col gap-5">
 
-        <!-- 1. 초기 업로드 안내 영역 (사진 미선택 시 표시) -->
+        <!-- 1. 초기 업로드 영역 -->
         <section id="uploadSection" class="flex-1 flex flex-col items-center justify-center py-6">
-            <!-- 네이티브 파일 입력이 전체 영역을 투명하게 덮어 직접 탭되도록 구현 -->
             <div id="dropZone" class="relative overflow-hidden w-full rounded-3xl bg-iosCard border-2 border-dashed border-zinc-700 hover:border-iosBlue/70 active:scale-[0.99] transition-all p-8 sm:p-12 flex flex-col items-center text-center cursor-pointer shadow-2xl">
                 <input type="file" id="fileInput" accept="image/*,.heic,.heif" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="사진 보관함에서 사진 선택">
 
@@ -163,12 +144,11 @@
             </div>
         </section>
 
-        <!-- 2. 에디터 영역 (사진 선택 후 표시) -->
+        <!-- 2. 에디터 영역 -->
         <section id="editorSection" class="hidden flex-col gap-5">
 
             <!-- 미리보기 캔버스 카드 -->
             <div class="relative w-full rounded-3xl bg-iosCard border border-white/10 p-2.5 shadow-2xl overflow-hidden flex flex-col items-center">
-                <!-- 원본 해상도 및 EXIF 상태 배지 -->
                 <div class="w-full flex items-center justify-between px-1.5 pb-2 text-[11px] text-zinc-400">
                     <span id="exifBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-iosElevated text-zinc-300 font-medium">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
@@ -177,7 +157,6 @@
                     <span id="resolutionBadge" class="font-mono text-zinc-400">0 × 0</span>
                 </div>
 
-                <!-- 캔버스 컨테이너 -->
                 <div class="w-full rounded-2xl overflow-hidden bg-black/60 flex items-center justify-center max-h-[55vh]">
                     <canvas id="previewCanvas" class="max-w-full max-h-[55vh] w-auto h-auto object-contain block"></canvas>
                 </div>
@@ -200,7 +179,7 @@
                 </button>
             </div>
 
-            <!-- 컨트롤 패널: 날짜 및 시간 -->
+            <!-- 날짜 및 시간 -->
             <div class="rounded-3xl bg-iosCard border border-white/10 p-4 sm:p-5 flex flex-col gap-4">
                 <div class="flex items-center justify-between">
                     <h3 class="text-sm font-bold text-white">날짜 및 시간</h3>
@@ -218,7 +197,6 @@
                     </div>
                 </div>
 
-                <!-- 표시 형식 선택 -->
                 <div class="flex flex-col gap-1.5">
                     <label for="formatSelect" class="text-xs text-zinc-400 pl-1">표시 형식</label>
                     <select id="formatSelect" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
@@ -232,18 +210,16 @@
                     </select>
                 </div>
 
-                <!-- 표시 텍스트 직접 수정 -->
                 <div class="flex flex-col gap-1.5">
                     <label for="customTextInput" class="text-xs text-zinc-400 pl-1">표시될 텍스트 (자유롭게 수정 가능)</label>
                     <input type="text" id="customTextInput" placeholder="예: '26 12 27" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
                 </div>
             </div>
 
-            <!-- 컨트롤 패널: 스타일 및 위치 -->
+            <!-- 스타일 및 위치 -->
             <div class="rounded-3xl bg-iosCard border border-white/10 p-4 sm:p-5 flex flex-col gap-5">
                 <h3 class="text-sm font-bold text-white">스타일 및 위치</h3>
 
-                <!-- 스타일 프리셋 -->
                 <div class="flex flex-col gap-2">
                     <span class="text-xs text-zinc-400 pl-1">스타일 프리셋</span>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="presetGroup">
@@ -266,7 +242,6 @@
                     </div>
                 </div>
 
-                <!-- 위치 선택 -->
                 <div class="flex flex-col gap-2">
                     <span class="text-xs text-zinc-400 pl-1">위치</span>
                     <div class="grid grid-cols-3 sm:grid-cols-5 gap-2" id="positionGroup">
@@ -278,9 +253,7 @@
                     </div>
                 </div>
 
-                <!-- 크기 / 여백 / 색상 조절 -->
                 <div class="flex flex-col gap-4 pt-1">
-                    <!-- 글자 크기 -->
                     <div class="flex flex-col gap-2">
                         <div class="flex justify-between text-xs">
                             <span class="text-zinc-400 pl-1">글자 크기</span>
@@ -289,7 +262,6 @@
                         <input type="range" id="fontSizeSlider" min="50" max="200" value="100" class="w-full">
                     </div>
 
-                    <!-- 여백 조절 -->
                     <div class="flex flex-col gap-2">
                         <div class="flex justify-between text-xs">
                             <span class="text-zinc-400 pl-1">모서리 여백</span>
@@ -298,11 +270,9 @@
                         <input type="range" id="marginSlider" min="15" max="120" value="45" class="w-full">
                     </div>
 
-                    <!-- 글자 색상 -->
                     <div class="flex items-center justify-between pt-1">
                         <span class="text-xs text-zinc-400 pl-1">글자 색상</span>
                         <div class="flex items-center gap-2.5">
-                            <!-- 빠른 색상 스와치 -->
                             <button type="button" data-color="#FF6B00" class="color-swatch w-7 h-7 rounded-full bg-[#FF6B00] border-2 border-white/20 active:scale-90 transition" aria-label="오렌지"></button>
                             <button type="button" data-color="#FFFFFF" class="color-swatch w-7 h-7 rounded-full bg-[#FFFFFF] border-2 border-white/20 active:scale-90 transition" aria-label="화이트"></button>
                             <button type="button" data-color="#FFD60A" class="color-swatch w-7 h-7 rounded-full bg-[#FFD60A] border-2 border-white/20 active:scale-90 transition" aria-label="옐로우"></button>
@@ -342,34 +312,27 @@
         </div>
     </div>
 
-    <!-- 토스트 알림 (alert() 대체) -->
+    <!-- 토스트 알림 -->
     <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-zinc-800/95 border border-white/15 text-white text-sm font-medium shadow-2xl backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 translate-y-3 whitespace-nowrap">
         알림 메시지
     </div>
 
     <script>
-        /**
-         * 아이폰 타임스탬프 포토 에디터
-         * - 순수 JS JPEG EXIF(DateTimeOriginal 0x9003) 파서 내장
-         * - 원본 해상도 유지 Canvas 렌더링
-         * - iOS Safari Web Share API 우선 저장 및 폴백 지원
-         */
-
         // ==========================================
-        // 1. 상태 관리 (Application State)
+        // 1. 상태 관리
         // ==========================================
         const state = {
-            image: null,          // 로드된 HTMLImageElement
-            fileName: 'photo.jpg',
-            dateObj: new Date(),  // 추출 또는 수정된 Date 객체
-            exifSource: '현재 시간', // 'EXIF 촬영 시간' | '파일 수정 시간' | '현재 시간'
-            format: 'film',       // 표시 형식
-            customText: '',       // 최종 렌더링 텍스트
-            preset: 'retro',      // 'retro' | 'modern' | 'badge'
-            position: 'bottom-right', // 위치
-            fontSizeScale: 100,   // 50 ~ 200 (%)
-            marginScale: 45,      // 15 ~ 120 (1.5% ~ 12.0%)
-            color: '#FF6B00',     // 텍스트 색상
+            image: null,
+            fileName: 'photo_timestamp.jpg',
+            dateObj: new Date(),
+            exifSource: '현재 시간',
+            format: 'film',
+            customText: '',
+            preset: 'retro',
+            position: 'bottom-right',
+            fontSizeScale: 100,
+            marginScale: 45,
+            color: '#FF6B00',
         };
 
         // ==========================================
@@ -384,15 +347,38 @@
         const statusText = document.getElementById('statusText');
 
         const previewCanvas = document.getElementById('previewCanvas');
-// ... existing code ... -->
+        const ctx = previewCanvas.getContext('2d');
+        const exifBadge = document.getElementById('exifBadge');
+        const resolutionBadge = document.getElementById('resolutionBadge');
+
+        const dateInput = document.getElementById('dateInput');
+        const timeInput = document.getElementById('timeInput');
+        const formatSelect = document.getElementById('formatSelect');
+        const customTextInput = document.getElementById('customTextInput');
+        const resetToNowBtn = document.getElementById('resetToNowBtn');
+
+        const presetBtns = document.querySelectorAll('.preset-btn');
+        const posBtns = document.querySelectorAll('.pos-btn');
+        const fontSizeSlider = document.getElementById('fontSizeSlider');
+        const fontSizeVal = document.getElementById('fontSizeVal');
+        const marginSlider = document.getElementById('marginSlider');
+        const marginVal = document.getElementById('marginVal');
+        const colorPicker = document.getElementById('colorPicker');
+        const colorSwatches = document.querySelectorAll('.color-swatch');
+
+        const saveBtn = document.getElementById('saveBtn');
+        const previewModalBtn = document.getElementById('previewModalBtn');
+        const resultModal = document.getElementById('resultModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const resultImage = document.getElementById('resultImage');
+        const modalDownloadBtn = document.getElementById('modalDownloadBtn');
+        const toastEl = document.getElementById('toast');
+
+        let toastTimer = null;
+
         // ==========================================
-        // 3. 유틸리티 함수 (상태바, Toast, 날짜 포맷팅)
+        // 3. 유틸리티 함수
         // ==========================================
-        /**
-         * 상단 상태 표시줄 업데이트
-         * @param {string} message - 표시할 메시지
-         * @param {'info'|'loading'|'success'|'error'} type - 상태 유형
-         */
         function setStatus(message, type = 'info') {
             statusText.textContent = message;
             statusDot.className = 'w-2 h-2 rounded-full shrink-0';
@@ -408,7 +394,30 @@
         }
 
         function showToast(message) {
-// ... existing code ... -->
+            toastEl.textContent = message;
+            toastEl.classList.remove('opacity-0', 'translate-y-3');
+            toastEl.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastEl.classList.remove('opacity-100', 'translate-y-0');
+                toastEl.classList.add('opacity-0', 'translate-y-3');
+            }, 2400);
+        }
+
+        function pad2(n) {
+            return String(n).padStart(2, '0');
+        }
+
+        function formatDateText(date, format) {
+            const yyyy = date.getFullYear();
+            const yy = String(yyyy).slice(-2);
+            const mm = pad2(date.getMonth() + 1);
+            const dd = pad2(date.getDate());
+            const hh = pad2(date.getHours());
+            const min = pad2(date.getMinutes());
+            const sec = pad2(date.getSeconds());
+            const monthsEn = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
             switch (format) {
                 case 'film':
                     return `'${yy} ${mm} ${dd}`;
@@ -426,9 +435,99 @@
                     return state.customText || `'${yy} ${mm} ${dd}`;
             }
         }
-// ... existing code ... -->
+
+        function syncDateInputs() {
+            const d = state.dateObj;
+            dateInput.value = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+            timeInput.value = `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+            if (state.format !== 'custom') {
+                state.customText = formatDateText(d, state.format);
+                customTextInput.value = state.customText;
+            }
+        }
+
         // ==========================================
-        // 5. 사진 불러오기 처리 (EXIF 추출 + HEIC 변환 폴백)
+        // 4. 순수 JS JPEG EXIF 파서 (DateTimeOriginal)
+        // ==========================================
+        function readAscii(view, offset, length) {
+            let str = '';
+            for (let i = 0; i < length; i++) {
+                if (offset + i >= view.byteLength) break;
+                const code = view.getUint8(offset + i);
+                if (code === 0) break;
+                str += String.fromCharCode(code);
+            }
+            return str.trim();
+        }
+
+        function parseExifDateString(str) {
+            const m = str.match(/^(\d{4}):(\d{2}):(\d{2})\s+(\d{2}):(\d{2}):(\d{2})/);
+            if (!m) return null;
+            const date = new Date(
+                Number(m[1]), Number(m[2]) - 1, Number(m[3]),
+                Number(m[4]), Number(m[5]), Number(m[6])
+            );
+            return isNaN(date.getTime()) ? null : date;
+        }
+
+        function parseExifDate(buffer) {
+            const view = new DataView(buffer);
+            if (view.byteLength < 12 || view.getUint16(0, false) !== 0xFFD8) return null;
+
+            let offset = 2;
+            while (offset + 4 < view.byteLength) {
+                const marker = view.getUint16(offset, false);
+                offset += 2;
+                if (marker === 0xFFE1) {
+                    const length = view.getUint16(offset, false);
+                    if (readAscii(view, offset + 2, 4) !== 'Exif') {
+                        offset += length;
+                        continue;
+                    }
+                    const tiffStart = offset + 8;
+                    const littleEndian = view.getUint16(tiffStart, false) === 0x4949;
+                    const firstIfdOffset = view.getUint32(tiffStart + 4, littleEndian);
+                    const ifd0Start = tiffStart + firstIfdOffset;
+
+                    const readIfd = (ifdStart) => {
+                        const result = {};
+                        if (ifdStart + 2 > view.byteLength) return result;
+                        const entries = view.getUint16(ifdStart, littleEndian);
+                        for (let i = 0; i < entries; i++) {
+                            const entryOffset = ifdStart + 2 + i * 12;
+                            if (entryOffset + 12 > view.byteLength) break;
+                            const tag = view.getUint16(entryOffset, littleEndian);
+                            const count = view.getUint32(entryOffset + 4, littleEndian);
+                            const valueOffset = view.getUint32(entryOffset + 8, littleEndian);
+                            if (tag === 0x8769) {
+                                result.exifIfdOffset = valueOffset;
+                            } else if (tag === 0x9003 || tag === 0x9004 || tag === 0x0132) {
+                                const str = readAscii(view, tiffStart + valueOffset, count);
+                                result[tag] = str;
+                            }
+                        }
+                        return result;
+                    };
+
+                    const ifd0 = readIfd(ifd0Start);
+                    let dateStr = null;
+                    if (ifd0.exifIfdOffset) {
+                        const exifIfd = readIfd(tiffStart + ifd0.exifIfdOffset);
+                        dateStr = exifIfd[0x9003] || exifIfd[0x9004] || null;
+                    }
+                    if (!dateStr) dateStr = ifd0[0x0132] || null;
+                    return dateStr ? parseExifDateString(dateStr) : null;
+                } else if ((marker & 0xFF00) !== 0xFF00) {
+                    break;
+                } else {
+                    offset += view.getUint16(offset, false);
+                }
+            }
+            return null;
+        }
+
+        // ==========================================
+        // 5. 사진 불러오기 (EXIF + HEIC 변환 폴백)
         // ==========================================
         function loadImageFromBlob(blob) {
             return new Promise((resolve, reject) => {
@@ -474,7 +573,6 @@
             setStatus('사진을 불러오는 중...', 'loading');
             state.fileName = (file.name || 'photo').replace(/\.[^/.]+$/, '') + '_timestamp.jpg';
 
-            // 1) EXIF 날짜 추출 시도 (앞부분 256KB 읽기)
             let extractedDate = null;
             try {
                 const slice = file.slice(0, 262144);
@@ -500,7 +598,6 @@
 
             syncDateInputs();
 
-            // 2) 이미지 로드 (HEIC 감지 또는 기본 로드 실패 시 heic2any 폴백)
             try {
                 let img = null;
                 if (isHeic) {
@@ -511,7 +608,6 @@
                     try {
                         img = await loadImageFromBlob(file);
                     } catch (loadErr) {
-                        // 기본 브라우저 디코딩 실패 시 HEIC 변환 폴백 시도
                         setStatus('이미지 포맷 변환 시도 중...', 'loading');
                         const jpegBlob = await convertHeicToJpeg(file);
                         img = await loadImageFromBlob(jpegBlob);
@@ -521,7 +617,6 @@
                 state.image = img;
                 resolutionBadge.textContent = `${img.naturalWidth} × ${img.naturalHeight}`;
 
-                // UI 전환
                 uploadSection.classList.add('hidden');
                 editorSection.classList.remove('hidden');
                 editorSection.classList.add('flex');
@@ -533,7 +628,6 @@
                     'success'
                 );
 
-                // 폰트 로드 완료 후 렌더링
                 document.fonts.ready.then(() => {
                     renderCanvas();
                 });
@@ -543,34 +637,122 @@
                 showToast('사진을 불러오지 못했습니다.');
             }
         }
-// ... existing code ... -->
-            // 프리셋별 폰트 설정
+
+        // ==========================================
+        // 6. 캔버스 렌더링 (원본 해상도 유지)
+        // ==========================================
+        function drawRoundedRect(context, x, y, w, h, r) {
+            context.beginPath();
+            context.moveTo(x + r, y);
+            context.lineTo(x + w - r, y);
+            context.quadraticCurveTo(x + w, y, x + w, y + r);
+            context.lineTo(x + w, y + h - r);
+            context.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            context.lineTo(x + r, y + h);
+            context.quadraticCurveTo(x, y + h, x, y + h - r);
+            context.lineTo(x, y + r);
+            context.quadraticCurveTo(x, y, x + r, y);
+            context.closePath();
+        }
+
+        function renderCanvas() {
+            if (!state.image) return;
+
+            const w = state.image.naturalWidth;
+            const h = state.image.naturalHeight;
+            previewCanvas.width = w;
+            previewCanvas.height = h;
+
+            ctx.clearRect(0, 0, w, h);
+            ctx.drawImage(state.image, 0, 0, w, h);
+
+            const text = (state.customText || '').trim();
+            if (!text) return;
+
+            const shortSide = Math.min(w, h);
+            const baseFontSize = Math.max(18, shortSide * 0.042);
+            const fontSize = Math.round(baseFontSize * (state.fontSizeScale / 100));
+            const margin = Math.round(shortSide * (state.marginScale / 1000));
+
+            ctx.save();
+
             if (state.preset === 'retro' || state.preset === 'yellow') {
                 ctx.font = `600 ${fontSize}px "Share Tech Mono", "Courier New", monospace`;
             } else if (state.preset === 'modern') {
                 ctx.font = `600 ${fontSize}px "Inter", "Noto Sans KR", -apple-system, sans-serif`;
             } else {
-                // badge
                 ctx.font = `500 ${fontSize}px "Inter", "Noto Sans KR", -apple-system, sans-serif`;
             }
-// ... existing code ... -->
-            } else if (state.preset === 'retro') {
-                // 필름 카메라 특유의 은은한 오렌지/네온 글로우 효과
-                ctx.fillStyle = state.color;
 
-                // 외곽 글로우
+            const metrics = ctx.measureText(text);
+            const textWidth = metrics.width;
+            const textHeight = fontSize;
+
+            let x = w - margin;
+            let y = h - margin;
+
+            if (state.position === 'bottom-right') {
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'bottom';
+                x = w - margin;
+                y = h - margin;
+            } else if (state.position === 'bottom-left') {
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'bottom';
+                x = margin;
+                y = h - margin;
+            } else if (state.position === 'bottom-center') {
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                x = w / 2;
+                y = h - margin;
+            } else if (state.position === 'top-right') {
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'top';
+                x = w - margin;
+                y = margin;
+            } else if (state.position === 'top-left') {
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'top';
+                x = margin;
+                y = margin;
+            }
+
+            if (state.preset === 'badge') {
+                const padX = fontSize * 0.48;
+                const padY = fontSize * 0.28;
+                const boxW = textWidth + padX * 2;
+                const boxH = textHeight + padY * 2;
+
+                let boxX = x;
+                if (ctx.textAlign === 'right') boxX = x - textWidth - padX;
+                else if (ctx.textAlign === 'center') boxX = x - textWidth / 2 - padX;
+                else boxX = x - padX;
+
+                let boxY = y;
+                if (ctx.textBaseline === 'bottom') boxY = y - textHeight - padY;
+                else boxY = y - padY;
+
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
+                drawRoundedRect(ctx, boxX, boxY, boxW, boxH, fontSize * 0.3);
+                ctx.fill();
+
+                ctx.fillStyle = state.color;
+                ctx.shadowColor = 'transparent';
+                ctx.fillText(text, x, y);
+
+            } else if (state.preset === 'retro') {
+                ctx.fillStyle = state.color;
                 ctx.shadowColor = state.color;
                 ctx.shadowBlur = Math.max(4, fontSize * 0.28);
                 ctx.shadowOffsetX = 0;
                 ctx.shadowOffsetY = 0;
                 ctx.fillText(text, x, y);
 
-                // 선명한 코어 텍스트
                 ctx.shadowBlur = Math.max(2, fontSize * 0.08);
                 ctx.fillText(text, x, y);
 
             } else if (state.preset === 'yellow') {
-                // 클래식 옐로우 (선명한 검정 외곽 그림자)
                 ctx.fillStyle = state.color;
                 ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
                 ctx.shadowBlur = Math.max(3, fontSize * 0.14);
@@ -579,7 +761,6 @@
                 ctx.fillText(text, x, y);
 
             } else {
-                // 모던 화이트 (부드러운 드롭 섀도우)
                 ctx.fillStyle = state.color;
                 ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
                 ctx.shadowBlur = Math.max(4, fontSize * 0.22);
@@ -587,32 +768,136 @@
                 ctx.shadowOffsetY = Math.max(2, fontSize * 0.06);
                 ctx.fillText(text, x, y);
             }
-// ... existing code ... -->
+
+            ctx.restore();
+        }
+
+        // ==========================================
+        // 7. 저장 기능 (iOS Web Share 우선 + 폴백)
+        // ==========================================
+        function getCanvasBlob() {
+            return new Promise((resolve) => {
+                previewCanvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.95);
+            });
+        }
+
+        function triggerDownload(blob) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = state.fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        async function saveImage() {
+            if (!state.image) return;
+            setStatus('고화질 이미지 생성 중...', 'loading');
+
+            try {
+                const blob = await getCanvasBlob();
+                if (!blob) throw new Error('이미지 생성 실패');
+
+                const file = new File([blob], state.fileName, { type: 'image/jpeg' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        files: [file],
+                        title: '타임스탬프 사진',
+                    });
+                    setStatus('공유 시트가 열렸습니다. "이미지 저장"을 눌러주세요.', 'success');
+                } else {
+                    triggerDownload(blob);
+                    setStatus('이미지 다운로드가 시작되었습니다.', 'success');
+                    showToast('이미지가 저장되었습니다.');
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') {
+                    setStatus('저장이 취소되었습니다.', 'info');
+                } else {
+                    console.error(err);
+                    const blob = await getCanvasBlob();
+                    if (blob) triggerDownload(blob);
+                    setStatus('파일로 다운로드를 시도했습니다.', 'info');
+                }
+            }
+        }
+
         // ==========================================
         // 8. 이벤트 리스너 바인딩
         // ==========================================
-
-        // 모든 네이티브 파일 입력(초기 업로드 영역 + 헤더 사진 변경 버튼)에 change 이벤트 연결
         fileInputs.forEach((input) => {
             input.addEventListener('change', async (e) => {
                 const file = e.target.files && e.target.files[0];
                 if (file) {
                     await handleFile(file);
                 }
-                // 같은 사진을 다시 선택해도 change 이벤트가 발생하도록 초기화
                 e.target.value = '';
             });
         });
 
-        // 드래그 앤 드롭 지원
-// ... existing code ... -->
-        // 스타일 프리셋 선택
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-iosBlue');
+        });
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-iosBlue');
+        });
+        dropZone.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-iosBlue');
+            const file = e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file) await handleFile(file);
+        });
+
+        function onDateTimeChanged() {
+            if (!dateInput.value) return;
+            const [y, m, d] = dateInput.value.split('-').map(Number);
+            const [hh = 0, mm = 0, ss = 0] = (timeInput.value || '00:00:00').split(':').map(Number);
+            state.dateObj = new Date(y, m - 1, d, hh, mm, ss);
+            if (state.format !== 'custom') {
+                state.customText = formatDateText(state.dateObj, state.format);
+                customTextInput.value = state.customText;
+            }
+            renderCanvas();
+        }
+
+        dateInput.addEventListener('input', onDateTimeChanged);
+        timeInput.addEventListener('input', onDateTimeChanged);
+
+        formatSelect.addEventListener('change', () => {
+            state.format = formatSelect.value;
+            if (state.format !== 'custom') {
+                state.customText = formatDateText(state.dateObj, state.format);
+                customTextInput.value = state.customText;
+            }
+            renderCanvas();
+        });
+
+        customTextInput.addEventListener('input', () => {
+            state.format = 'custom';
+            formatSelect.value = 'custom';
+            state.customText = customTextInput.value;
+            renderCanvas();
+        });
+
+        resetToNowBtn.addEventListener('click', () => {
+            state.dateObj = new Date();
+            if (state.format === 'custom') {
+                state.format = 'film';
+                formatSelect.value = 'film';
+            }
+            syncDateInputs();
+            renderCanvas();
+            showToast('현재 시간으로 설정되었습니다.');
+        });
+
         presetBtns.forEach((btn) => {
             btn.addEventListener('click', () => {
                 const preset = btn.dataset.preset;
                 state.preset = preset;
 
-                // 버튼 활성화 스타일 업데이트
                 presetBtns.forEach((b) => {
                     b.classList.remove('border-filmOrange', 'border-iosBlue', 'border-[#FFD60A]');
                     b.classList.add('border-transparent');
@@ -633,4 +918,76 @@
                 renderCanvas();
             });
         });
-// ... existing code ... -->
+
+        posBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                state.position = btn.dataset.pos;
+                posBtns.forEach((b) => {
+                    b.classList.remove('bg-iosBlue', 'text-white', 'font-semibold');
+                    b.classList.add('bg-iosElevated', 'text-zinc-300', 'font-medium');
+                });
+                btn.classList.remove('bg-iosElevated', 'text-zinc-300', 'font-medium');
+                btn.classList.add('bg-iosBlue', 'text-white', 'font-semibold');
+                renderCanvas();
+            });
+        });
+
+        fontSizeSlider.addEventListener('input', () => {
+            state.fontSizeScale = Number(fontSizeSlider.value);
+            fontSizeVal.textContent = `${state.fontSizeScale}%`;
+            renderCanvas();
+        });
+
+        marginSlider.addEventListener('input', () => {
+            state.marginScale = Number(marginSlider.value);
+            marginVal.textContent = `${(state.marginScale / 10).toFixed(1)}%`;
+            renderCanvas();
+        });
+
+        colorSwatches.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                state.color = btn.dataset.color;
+                colorPicker.value = state.color;
+                renderCanvas();
+            });
+        });
+
+        colorPicker.addEventListener('input', () => {
+            state.color = colorPicker.value;
+            renderCanvas();
+        });
+
+        saveBtn.addEventListener('click', saveImage);
+
+        previewModalBtn.addEventListener('click', () => {
+            if (!state.image) return;
+            resultImage.src = previewCanvas.toDataURL('image/jpeg', 0.95);
+            resultModal.classList.remove('hidden');
+            resultModal.classList.add('flex');
+        });
+
+        closeModalBtn.addEventListener('click', () => {
+            resultModal.classList.add('hidden');
+            resultModal.classList.remove('flex');
+        });
+
+        resultModal.addEventListener('click', (e) => {
+            if (e.target === resultModal) {
+                resultModal.classList.add('hidden');
+                resultModal.classList.remove('flex');
+            }
+        });
+
+        modalDownloadBtn.addEventListener('click', async () => {
+            const blob = await getCanvasBlob();
+            if (blob) {
+                triggerDownload(blob);
+                showToast('파일 다운로드를 시작했습니다.');
+            }
+        });
+
+        // 초기 날짜 텍스트 세팅
+        syncDateInputs();
+    </script>
+</body>
+</html>
