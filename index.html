@@ -8,6 +8,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- HEIC -> JPEG 변환 라이브러리 (아이폰 HEIC 폴백용) -->
     <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js" defer></script>
+    <!-- ZIP 압축 라이브러리 (원본+편집 2컷 압축용) -->
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -95,7 +97,7 @@
             </div>
             <div>
                 <h1 class="text-base font-bold tracking-tight text-white leading-tight">타임스탬프</h1>
-                <p class="text-[11px] text-zinc-400 leading-tight">원본 화질 날짜 오버레이</p>
+                <p class="text-[11px] text-zinc-400 leading-tight">원본+편집 2컷 ZIP 저장</p>
             </div>
         </div>
 
@@ -103,12 +105,12 @@
             <!-- 전면 카메라 다시 촬영 (기본) -->
             <label class="relative overflow-hidden px-3 py-2 rounded-full bg-iosBlue hover:bg-blue-500 active:scale-95 text-xs font-semibold text-white transition cursor-pointer select-none inline-flex items-center justify-center">
                 <span>전면 촬영</span>
-                <input type="file" accept="image/*" capture="user" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="전면 카메라로 다시 촬영">
+                <input type="file" accept="image/*" capture="user" data-source="front" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="전면 카메라로 다시 촬영">
             </label>
             <!-- 보관함에서 변경 -->
             <label class="relative overflow-hidden px-3 py-2 rounded-full bg-iosElevated hover:bg-zinc-700 active:scale-95 text-xs font-medium text-zinc-200 transition cursor-pointer select-none inline-flex items-center justify-center">
                 <span>보관함</span>
-                <input type="file" accept="image/*,.heic,.heif" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="사진 보관함에서 선택">
+                <input type="file" accept="image/*,.heic,.heif" data-source="gallery" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="사진 보관함에서 선택">
             </label>
         </div>
     </header>
@@ -126,7 +128,7 @@
         <section id="uploadSection" class="flex-1 flex flex-col items-center justify-center py-6 gap-4">
             <!-- 메인: 전면 카메라 촬영 (capture="user") -->
             <div id="dropZone" class="relative overflow-hidden w-full rounded-3xl bg-iosCard border-2 border-dashed border-zinc-700 hover:border-iosBlue/70 active:scale-[0.99] transition-all p-8 sm:p-12 flex flex-col items-center text-center cursor-pointer shadow-2xl">
-                <input type="file" id="fileInput" accept="image/*" capture="user" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="전면 카메라로 사진 촬영">
+                <input type="file" id="fileInput" accept="image/*" capture="user" data-source="front" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="전면 카메라로 사진 촬영">
 
                 <div class="w-20 h-20 rounded-3xl bg-iosElevated flex items-center justify-center mb-5 shadow-inner pointer-events-none">
                     <svg class="w-10 h-10 text-iosBlue" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -136,13 +138,13 @@
                 </div>
                 <h2 class="text-xl font-bold text-white mb-2 pointer-events-none">전면 카메라로 촬영</h2>
                 <p class="text-sm text-zinc-400 mb-6 max-w-xs leading-relaxed pointer-events-none">
-                    터치하면 전면 카메라가 바로 열리며<br>
-                    촬영 날짜와 시간이 좌측 하단에 표시됩니다.
+                    좌우 방향을 유지해 촬영하고<br>
+                    원본+편집 2컷을 ZIP으로 압축 저장합니다.
                 </p>
                 <span class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-iosBlue hover:bg-blue-500 text-white font-semibold text-sm shadow-lg shadow-iosBlue/25 transition pointer-events-none">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
-                        <circle cx="12" cy="13" r="3"></circle>
+                        <circle cx="12" cy="13" r="3.5"></circle>
                     </svg>
                     전면 카메라 열기
                 </span>
@@ -156,7 +158,7 @@
                     <polyline points="21 15 16 10 5 21"></polyline>
                 </svg>
                 <span>사진 보관함에서 선택</span>
-                <input type="file" accept="image/*,.heic,.heif" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="사진 보관함에서 사진 선택">
+                <input type="file" accept="image/*,.heic,.heif" data-source="gallery" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="사진 보관함에서 사진 선택">
             </label>
         </section>
 
@@ -170,7 +172,16 @@
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                         EXIF 인식됨
                     </span>
-                    <span id="resolutionBadge" class="font-mono text-zinc-400">0 × 0</span>
+                    <div class="flex items-center gap-2">
+                        <!-- 좌우 방향 토글 버튼 -->
+                        <button id="mirrorToggleBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-iosBlue/20 text-iosBlue border border-iosBlue/40 text-[11px] font-semibold active:scale-95 transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                            </svg>
+                            <span id="mirrorToggleText">좌우반전 ON</span>
+                        </button>
+                        <span id="resolutionBadge" class="font-mono text-zinc-400">0 × 0</span>
+                    </div>
                 </div>
 
                 <div class="w-full rounded-2xl overflow-hidden bg-black/60 flex items-center justify-center max-h-[55vh]">
@@ -178,21 +189,30 @@
                 </div>
             </div>
 
-            <!-- 저장 액션 버튼 -->
-            <div class="flex gap-2.5">
-                <button id="saveBtn" type="button" class="flex-1 py-4 px-5 rounded-2xl bg-iosBlue hover:bg-blue-500 active:scale-[0.98] text-white font-bold text-base shadow-lg shadow-iosBlue/25 flex items-center justify-center gap-2 transition">
+            <!-- 저장 액션 버튼 (메인: 2컷 ZIP 압축 저장) -->
+            <div class="flex flex-col gap-2.5">
+                <button id="saveZipBtn" type="button" class="w-full py-4 px-5 rounded-2xl bg-iosBlue hover:bg-blue-500 active:scale-[0.98] text-white font-bold text-base shadow-lg shadow-iosBlue/25 flex items-center justify-center gap-2 transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
                     </svg>
-                    사진 저장하기
+                    원본+편집 2컷 ZIP 압축 저장
                 </button>
-                <button id="previewModalBtn" type="button" title="길게 눌러 저장하기" class="px-4 py-4 rounded-2xl bg-iosCard hover:bg-iosElevated active:scale-[0.98] border border-white/10 text-zinc-200 font-medium text-sm flex items-center justify-center gap-1.5 transition">
-                    <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                    </svg>
-                    <span class="hidden sm:inline">원본 보기</span>
-                </button>
+
+                <div class="flex gap-2.5">
+                    <button id="saveSingleBtn" type="button" class="flex-1 py-3 px-4 rounded-2xl bg-iosCard hover:bg-iosElevated active:scale-[0.98] border border-white/10 text-zinc-200 font-semibold text-sm flex items-center justify-center gap-1.5 transition">
+                        <svg class="w-4 h-4 text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"></path>
+                        </svg>
+                        편집본만 저장
+                    </button>
+                    <button id="previewModalBtn" type="button" title="길게 눌러 저장하기" class="px-4 py-3 rounded-2xl bg-iosCard hover:bg-iosElevated active:scale-[0.98] border border-white/10 text-zinc-200 font-medium text-sm flex items-center justify-center gap-1.5 transition">
+                        <svg class="w-4 h-4 text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                        </svg>
+                        원본 보기
+                    </button>
+                </div>
             </div>
 
             <!-- 날짜 및 시간 -->
@@ -216,11 +236,11 @@
                 <div class="flex flex-col gap-1.5">
                     <label for="formatSelect" class="text-xs text-zinc-400 pl-1">표시 형식</label>
                     <select id="formatSelect" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
-                        <option value="korean_ts">TimeStamp :   26년12월27일  18시 33분 (기본)</option>
+                        <option value="korean_ts">TimeStamp :   26년12월27일  18시 42분 (기본)</option>
                         <option value="film">'26 12 27 (필름카메라 스타일)</option>
-                        <option value="dot_time">2026.12.27 18:33</option>
+                        <option value="dot_time">2026.12.27 18:42</option>
                         <option value="dash_date">2026-12-27</option>
-                        <option value="dash_sec">2026-12-27 18:33:00</option>
+                        <option value="dash_sec">2026-12-27 18:42:00</option>
                         <option value="korean">2026년 12월 27일</option>
                         <option value="english">DEC 27 2026</option>
                         <option value="custom">직접 입력</option>
@@ -229,7 +249,7 @@
 
                 <div class="flex flex-col gap-1.5">
                     <label for="customTextInput" class="text-xs text-zinc-400 pl-1">표시될 텍스트 (자유롭게 수정 가능)</label>
-                    <input type="text" id="customTextInput" placeholder="TimeStamp :   26년12월27일  18시 33분" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
+                    <input type="text" id="customTextInput" placeholder="TimeStamp :   26년12월27일  18시 42분" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
                 </div>
             </div>
 
@@ -311,7 +331,7 @@
         <div class="w-full max-w-lg rounded-3xl bg-iosCard border border-white/10 p-4 flex flex-col gap-3 shadow-2xl">
             <div class="flex items-center justify-between px-1">
                 <div>
-                    <h3 class="text-base font-bold text-white">원본 이미지 미리보기</h3>
+                    <h3 class="text-base font-bold text-white">편집 이미지 미리보기</h3>
                     <p class="text-xs text-zinc-400">아이폰에서는 이미지를 <b>길게 눌러</b> 사진에 저장할 수 있습니다.</p>
                 </div>
                 <button id="closeModalBtn" type="button" class="w-8 h-8 rounded-full bg-iosElevated hover:bg-zinc-700 flex items-center justify-center text-zinc-300 transition">
@@ -324,7 +344,7 @@
                 <img id="resultImage" alt="타임스탬프 적용 결과" class="max-w-full max-h-[65vh] object-contain">
             </div>
             <button id="modalDownloadBtn" type="button" class="w-full py-3.5 rounded-2xl bg-iosBlue text-white font-semibold text-sm active:scale-[0.98] transition">
-                파일로 다운로드
+                편집본 파일로 다운로드
             </button>
         </div>
     </div>
@@ -336,7 +356,7 @@
 
     <script>
         // ==========================================
-        // 1. 상태 관리 (기본 위치: 좌측 하단, 적색)
+        // 1. 상태 관리
         // ==========================================
         const state = {
             image: null,
@@ -350,6 +370,7 @@
             fontSizeScale: 100,
             marginScale: 45,
             color: '#FF3B30',
+            mirrorHorizontal: false, // 전면 카메라 촬영 시 true로 자동 설정
         };
 
         // ==========================================
@@ -367,6 +388,8 @@
         const ctx = previewCanvas.getContext('2d');
         const exifBadge = document.getElementById('exifBadge');
         const resolutionBadge = document.getElementById('resolutionBadge');
+        const mirrorToggleBtn = document.getElementById('mirrorToggleBtn');
+        const mirrorToggleText = document.getElementById('mirrorToggleText');
 
         const dateInput = document.getElementById('dateInput');
         const timeInput = document.getElementById('timeInput');
@@ -383,7 +406,8 @@
         const colorPicker = document.getElementById('colorPicker');
         const colorSwatches = document.querySelectorAll('.color-swatch');
 
-        const saveBtn = document.getElementById('saveBtn');
+        const saveZipBtn = document.getElementById('saveZipBtn');
+        const saveSingleBtn = document.getElementById('saveSingleBtn');
         const previewModalBtn = document.getElementById('previewModalBtn');
         const resultModal = document.getElementById('resultModal');
         const closeModalBtn = document.getElementById('closeModalBtn');
@@ -418,11 +442,32 @@
             toastTimer = setTimeout(() => {
                 toastEl.classList.remove('opacity-100', 'translate-y-0');
                 toastEl.classList.add('opacity-0', 'translate-y-3');
-            }, 2400);
+            }, 2600);
         }
 
         function pad2(n) {
             return String(n).padStart(2, '0');
+        }
+
+        function getCurrentTimestampFilename() {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = pad2(now.getMonth() + 1);
+            const dd = pad2(now.getDate());
+            const hh = pad2(now.getHours());
+            const min = pad2(now.getMinutes());
+            const sec = pad2(now.getSeconds());
+            return `${yyyy}${mm}${dd}_${hh}${min}${sec}`;
+        }
+
+        function updateMirrorToggleUI() {
+            if (state.mirrorHorizontal) {
+                mirrorToggleText.textContent = '좌우유지(반전) ON';
+                mirrorToggleBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-iosBlue/20 text-iosBlue border border-iosBlue/40 text-[11px] font-semibold active:scale-95 transition';
+            } else {
+                mirrorToggleText.textContent = '좌우반전 OFF';
+                mirrorToggleBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-iosElevated text-zinc-400 border border-white/10 text-[11px] font-medium active:scale-95 transition';
+            }
         }
 
         function formatDateText(date, format) {
@@ -576,7 +621,7 @@
             return Array.isArray(converted) ? converted[0] : converted;
         }
 
-        async function handleFile(file) {
+        async function handleFile(file, source = 'gallery') {
             if (!file) return;
 
             const fileNameLower = (file.name || '').toLowerCase();
@@ -588,6 +633,10 @@
                 showToast('이미지 파일만 선택할 수 있습니다.');
                 return;
             }
+
+            // 전면 카메라 촬영 시 좌우방향 유지(미러) 자동 활성화
+            state.mirrorHorizontal = (source === 'front');
+            updateMirrorToggleUI();
 
             setStatus('사진을 불러오는 중...', 'loading');
             state.fileName = (file.name || 'photo').replace(/\.[^/.]+$/, '') + '_timestamp.jpg';
@@ -604,15 +653,15 @@
             if (extractedDate) {
                 state.dateObj = extractedDate;
                 state.exifSource = 'EXIF 촬영 시간';
-                exifBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> EXIF 촬영 날짜 자동 인식`;
+                exifBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> EXIF 인식`;
             } else if (file.lastModified) {
                 state.dateObj = new Date(file.lastModified);
                 state.exifSource = '파일 수정 시간';
-                exifBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> 파일 날짜 사용 (EXIF 없음)`;
+                exifBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> 파일 날짜`;
             } else {
                 state.dateObj = new Date();
                 state.exifSource = '현재 시간';
-                exifBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span> 현재 시간 사용`;
+                exifBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span> 현재 시간`;
             }
 
             syncDateInputs();
@@ -643,7 +692,9 @@
                 headerActions.classList.add('flex');
 
                 setStatus(
-                    extractedDate ? '촬영 날짜 자동 인식 완료' : '사진 불러오기 완료 (날짜를 확인해 주세요)',
+                    source === 'front'
+                        ? '전면 카메라 좌우방향 유지 적용 완료'
+                        : (extractedDate ? '촬영 날짜 자동 인식 완료' : '사진 불러오기 완료'),
                     'success'
                 );
 
@@ -658,8 +709,18 @@
         }
 
         // ==========================================
-        // 6. 캔버스 렌더링 (원본 해상도 유지 + 2배 크기 + 자동 줄바꿈)
+        // 6. 캔버스 렌더링 (원본 해상도 + 좌우유지 + 2배 크기)
         // ==========================================
+        function drawBaseImage(targetCtx, w, h) {
+            targetCtx.save();
+            if (state.mirrorHorizontal) {
+                targetCtx.translate(w, 0);
+                targetCtx.scale(-1, 1);
+            }
+            targetCtx.drawImage(state.image, 0, 0, w, h);
+            targetCtx.restore();
+        }
+
         function drawRoundedRect(context, x, y, w, h, r) {
             context.beginPath();
             context.moveTo(x + r, y);
@@ -741,8 +802,10 @@
             previewCanvas.height = h;
 
             ctx.clearRect(0, 0, w, h);
-            ctx.drawImage(state.image, 0, 0, w, h);
+            // 1) 사진 그리기 (좌우방향 유지 적용)
+            drawBaseImage(ctx, w, h);
 
+            // 2) 타임스탬프 그리기 (글자는 정상 방향 유지)
             const text = (state.customText || '').trim();
             if (!text) return;
 
@@ -827,34 +890,107 @@
         }
 
         // ==========================================
-        // 7. 저장 기능 (iOS Web Share 우선 + 폴백)
+        // 7. 저장 기능 (원본+편집 2컷 ZIP 압축 & 단일 저장)
         // ==========================================
-        function getCanvasBlob() {
+        function getEditedCanvasBlob() {
             return new Promise((resolve) => {
                 previewCanvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.95);
             });
         }
 
-        function triggerDownload(blob) {
+        function getOriginalCanvasBlob() {
+            return new Promise((resolve) => {
+                const w = state.image.naturalWidth;
+                const h = state.image.naturalHeight;
+                const offCanvas = document.createElement('canvas');
+                offCanvas.width = w;
+                offCanvas.height = h;
+                const offCtx = offCanvas.getContext('2d');
+                drawBaseImage(offCtx, w, h);
+                offCanvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.95);
+            });
+        }
+
+        function triggerDownload(blob, filename) {
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = state.fileName;
+            a.download = filename;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
         }
 
-        async function saveImage() {
+        async function saveTwoCutsAsZip() {
             if (!state.image) return;
-            setStatus('고화질 이미지 생성 중...', 'loading');
+            if (typeof JSZip === 'undefined') {
+                setStatus('ZIP 압축 라이브러리를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.', 'error');
+                showToast('ZIP 라이브러리가 아직 로드되지 않았습니다.');
+                return;
+            }
+
+            setStatus('원본+편집 2컷 ZIP 압축 중...', 'loading');
 
             try {
-                const blob = await getCanvasBlob();
+                const tsName = getCurrentTimestampFilename();
+                const zipFileName = `${tsName}.zip`;
+                const originalName = `original_${tsName}.jpg`;
+                const editedName = `timestamp_${tsName}.jpg`;
+
+                const [originalBlob, editedBlob] = await Promise.all([
+                    getOriginalCanvasBlob(),
+                    getEditedCanvasBlob()
+                ]);
+
+                if (!originalBlob || !editedBlob) {
+                    throw new Error('이미지 생성에 실패했습니다.');
+                }
+
+                const zip = new JSZip();
+                zip.file(originalName, originalBlob);
+                zip.file(editedName, editedBlob);
+
+                const zipBlob = await zip.generateAsync({
+                    type: 'blob',
+                    compression: 'DEFLATE',
+                    compressionOptions: { level: 6 }
+                });
+
+                const zipFile = new File([zipBlob], zipFileName, { type: 'application/zip' });
+                if (navigator.canShare && navigator.canShare({ files: [zipFile] })) {
+                    await navigator.share({
+                        files: [zipFile],
+                        title: zipFileName,
+                    });
+                    setStatus(`${zipFileName} 공유 시트가 열렸습니다. "파일에 저장"을 눌러주세요.`, 'success');
+                } else {
+                    triggerDownload(zipBlob, zipFileName);
+                    setStatus(`${zipFileName} 다운로드가 시작되었습니다.`, 'success');
+                    showToast(`${zipFileName} 저장 완료!`);
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') {
+                    setStatus('ZIP 저장이 취소되었습니다.', 'info');
+                } else {
+                    console.error('ZIP 생성 오류:', err);
+                    setStatus('ZIP 파일 생성 중 오류가 발생했습니다.', 'error');
+                    showToast('ZIP 압축 저장에 실패했습니다.');
+                }
+            }
+        }
+
+        async function saveSingleImage() {
+            if (!state.image) return;
+            setStatus('고화질 편집 이미지 생성 중...', 'loading');
+
+            try {
+                const tsName = getCurrentTimestampFilename();
+                const fileName = `timestamp_${tsName}.jpg`;
+                const blob = await getEditedCanvasBlob();
                 if (!blob) throw new Error('이미지 생성 실패');
 
-                const file = new File([blob], state.fileName, { type: 'image/jpeg' });
+                const file = new File([blob], fileName, { type: 'image/jpeg' });
                 if (navigator.canShare && navigator.canShare({ files: [file] })) {
                     await navigator.share({
                         files: [file],
@@ -862,8 +998,8 @@
                     });
                     setStatus('공유 시트가 열렸습니다. "이미지 저장"을 눌러주세요.', 'success');
                 } else {
-                    triggerDownload(blob);
-                    setStatus('이미지 다운로드가 시작되었습니다.', 'success');
+                    triggerDownload(blob, fileName);
+                    setStatus('편집 이미지 다운로드가 시작되었습니다.', 'success');
                     showToast('이미지가 저장되었습니다.');
                 }
             } catch (err) {
@@ -871,8 +1007,8 @@
                     setStatus('저장이 취소되었습니다.', 'info');
                 } else {
                     console.error(err);
-                    const blob = await getCanvasBlob();
-                    if (blob) triggerDownload(blob);
+                    const blob = await getEditedCanvasBlob();
+                    if (blob) triggerDownload(blob, `timestamp_${getCurrentTimestampFilename()}.jpg`);
                     setStatus('파일로 다운로드를 시도했습니다.', 'info');
                 }
             }
@@ -884,8 +1020,9 @@
         fileInputs.forEach((input) => {
             input.addEventListener('change', async (e) => {
                 const file = e.target.files && e.target.files[0];
+                const source = input.dataset.source || 'gallery';
                 if (file) {
-                    await handleFile(file);
+                    await handleFile(file, source);
                 }
                 e.target.value = '';
             });
@@ -902,7 +1039,14 @@
             e.preventDefault();
             dropZone.classList.remove('border-iosBlue');
             const file = e.dataTransfer.files && e.dataTransfer.files[0];
-            if (file) await handleFile(file);
+            if (file) await handleFile(file, 'gallery');
+        });
+
+        mirrorToggleBtn.addEventListener('click', () => {
+            state.mirrorHorizontal = !state.mirrorHorizontal;
+            updateMirrorToggleUI();
+            renderCanvas();
+            showToast(state.mirrorHorizontal ? '좌우 방향 유지(반전) 켜짐' : '좌우 반전 꺼짐');
         });
 
         function onDateTimeChanged() {
@@ -1011,7 +1155,8 @@
             renderCanvas();
         });
 
-        saveBtn.addEventListener('click', saveImage);
+        saveZipBtn.addEventListener('click', saveTwoCutsAsZip);
+        saveSingleBtn.addEventListener('click', saveSingleImage);
 
         previewModalBtn.addEventListener('click', () => {
             if (!state.image) return;
@@ -1033,15 +1178,16 @@
         });
 
         modalDownloadBtn.addEventListener('click', async () => {
-            const blob = await getCanvasBlob();
+            const blob = await getEditedCanvasBlob();
             if (blob) {
-                triggerDownload(blob);
-                showToast('파일 다운로드를 시작했습니다.');
+                triggerDownload(blob, `timestamp_${getCurrentTimestampFilename()}.jpg`);
+                showToast('편집본 다운로드를 시작했습니다.');
             }
         });
 
-        // 초기 날짜 텍스트 세팅
+        // 초기 날짜 텍스트 및 미러 UI 세팅
         syncDateInputs();
+        updateMirrorToggleUI();
     </script>
 </body>
 </html>
