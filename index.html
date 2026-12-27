@@ -8,7 +8,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- HEIC -> JPEG 변환 라이브러리 (아이폰 HEIC 폴백용) -->
     <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js" defer></script>
-    <!-- Google Fonts: Inter, Noto Sans KR, Share Tech Mono (레트로 필름용) -->
+    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -18,13 +18,14 @@
                 extend: {
                     fontFamily: {
                         sans: ['Inter', 'Noto Sans KR', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-                        retro: ['"Share Tech Mono"', 'monospace'],
+                        retro: ['"Share Tech Mono"', '"Noto Sans KR"', 'monospace'],
                     },
                     colors: {
                         iosBg: '#0A0A0C',
                         iosCard: '#1C1C1E',
                         iosElevated: '#2C2C2E',
                         iosBlue: '#0A84FF',
+                        filmRed: '#FF3B30',
                         filmOrange: '#FF6B00',
                     }
                 }
@@ -86,7 +87,7 @@
     <!-- 상단 헤더 -->
     <header class="sticky top-0 z-30 bg-iosBg/85 backdrop-blur-xl border-b border-white/10 px-4 py-3 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-filmOrange to-amber-500 flex items-center justify-center shadow-lg shadow-filmOrange/20">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-filmRed to-rose-600 flex items-center justify-center shadow-lg shadow-filmRed/20">
                 <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <circle cx="12" cy="12" r="9"></circle>
                     <polyline points="12 7 12 12 15 15"></polyline>
@@ -99,9 +100,15 @@
         </div>
 
         <div id="headerActions" class="hidden items-center gap-2">
-            <label class="relative overflow-hidden px-3.5 py-2 rounded-full bg-iosElevated hover:bg-zinc-700 active:scale-95 text-xs font-medium text-zinc-200 transition cursor-pointer select-none inline-flex items-center justify-center">
-                <span>사진 변경</span>
-                <input type="file" accept="image/*,.heic,.heif" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="다른 사진 선택">
+            <!-- 전면 카메라 다시 촬영 (기본) -->
+            <label class="relative overflow-hidden px-3 py-2 rounded-full bg-iosBlue hover:bg-blue-500 active:scale-95 text-xs font-semibold text-white transition cursor-pointer select-none inline-flex items-center justify-center">
+                <span>전면 촬영</span>
+                <input type="file" accept="image/*" capture="user" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="전면 카메라로 다시 촬영">
+            </label>
+            <!-- 보관함에서 변경 -->
+            <label class="relative overflow-hidden px-3 py-2 rounded-full bg-iosElevated hover:bg-zinc-700 active:scale-95 text-xs font-medium text-zinc-200 transition cursor-pointer select-none inline-flex items-center justify-center">
+                <span>보관함</span>
+                <input type="file" accept="image/*,.heic,.heif" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="사진 보관함에서 선택">
             </label>
         </div>
     </header>
@@ -109,39 +116,48 @@
     <!-- 상단 상태 표시줄 -->
     <div id="statusBar" class="w-full bg-iosCard/90 border-b border-white/5 px-4 py-2 text-xs flex items-center justify-center gap-2 text-zinc-300">
         <span id="statusDot" class="w-2 h-2 rounded-full bg-iosBlue shrink-0"></span>
-        <span id="statusText" class="truncate">사진을 선택해 주세요</span>
+        <span id="statusText" class="truncate">전면 카메라로 촬영하거나 사진을 선택해 주세요</span>
     </div>
 
     <!-- 메인 컨텐츠 -->
     <main class="flex-1 w-full max-w-2xl mx-auto px-4 pt-4 pb-safe flex flex-col gap-5">
 
         <!-- 1. 초기 업로드 영역 -->
-        <section id="uploadSection" class="flex-1 flex flex-col items-center justify-center py-6">
+        <section id="uploadSection" class="flex-1 flex flex-col items-center justify-center py-6 gap-4">
+            <!-- 메인: 전면 카메라 촬영 (capture="user") -->
             <div id="dropZone" class="relative overflow-hidden w-full rounded-3xl bg-iosCard border-2 border-dashed border-zinc-700 hover:border-iosBlue/70 active:scale-[0.99] transition-all p-8 sm:p-12 flex flex-col items-center text-center cursor-pointer shadow-2xl">
-                <input type="file" id="fileInput" accept="image/*,.heic,.heif" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="사진 보관함에서 사진 선택">
+                <input type="file" id="fileInput" accept="image/*" capture="user" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="전면 카메라로 사진 촬영">
 
                 <div class="w-20 h-20 rounded-3xl bg-iosElevated flex items-center justify-center mb-5 shadow-inner pointer-events-none">
                     <svg class="w-10 h-10 text-iosBlue" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                        <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
-                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                        <polyline points="21 15 16 10 5 21"></polyline>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                        <circle cx="12" cy="13" r="3.5"></circle>
                     </svg>
                 </div>
-                <h2 class="text-xl font-bold text-white mb-2 pointer-events-none">사진을 선택하세요</h2>
+                <h2 class="text-xl font-bold text-white mb-2 pointer-events-none">전면 카메라로 촬영</h2>
                 <p class="text-sm text-zinc-400 mb-6 max-w-xs leading-relaxed pointer-events-none">
-                    아이폰 사진 보관함에서 사진을 불러오면<br>
-                    촬영 날짜(EXIF)를 자동으로 인식합니다.
+                    터치하면 전면 카메라가 바로 열리며<br>
+                    촬영 날짜와 시간이 좌측 하단에 표시됩니다.
                 </p>
                 <span class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-iosBlue hover:bg-blue-500 text-white font-semibold text-sm shadow-lg shadow-iosBlue/25 transition pointer-events-none">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                        <circle cx="12" cy="13" r="3"></circle>
                     </svg>
-                    사진 보관함 열기
+                    전면 카메라 열기
                 </span>
-                <p class="text-xs text-zinc-500 mt-5 pointer-events-none">
-                    JPEG, PNG 및 아이폰 HEIC 포맷을 지원합니다.
-                </p>
             </div>
+
+            <!-- 보조: 사진 보관함에서 불러오기 -->
+            <label class="relative overflow-hidden w-full py-4 px-5 rounded-2xl bg-iosCard hover:bg-iosElevated active:scale-[0.99] border border-white/10 text-zinc-200 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer transition">
+                <svg class="w-5 h-5 text-zinc-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+                <span>사진 보관함에서 선택</span>
+                <input type="file" accept="image/*,.heic,.heif" class="photo-file-input absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="사진 보관함에서 사진 선택">
+            </label>
         </section>
 
         <!-- 2. 에디터 영역 -->
@@ -200,10 +216,11 @@
                 <div class="flex flex-col gap-1.5">
                     <label for="formatSelect" class="text-xs text-zinc-400 pl-1">표시 형식</label>
                     <select id="formatSelect" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
+                        <option value="korean_ts">TimeStamp :   26년12월27일  18시 33분 (기본)</option>
                         <option value="film">'26 12 27 (필름카메라 스타일)</option>
-                        <option value="dot_time">2026.12.27 15:05</option>
+                        <option value="dot_time">2026.12.27 18:33</option>
                         <option value="dash_date">2026-12-27</option>
-                        <option value="dash_sec">2026-12-27 15:05:00</option>
+                        <option value="dash_sec">2026-12-27 18:33:00</option>
                         <option value="korean">2026년 12월 27일</option>
                         <option value="english">DEC 27 2026</option>
                         <option value="custom">직접 입력</option>
@@ -212,7 +229,7 @@
 
                 <div class="flex flex-col gap-1.5">
                     <label for="customTextInput" class="text-xs text-zinc-400 pl-1">표시될 텍스트 (자유롭게 수정 가능)</label>
-                    <input type="text" id="customTextInput" placeholder="예: '26 12 27" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
+                    <input type="text" id="customTextInput" placeholder="TimeStamp :   26년12월27일  18시 33분" class="w-full rounded-xl bg-iosElevated border border-white/5 px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
                 </div>
             </div>
 
@@ -223,20 +240,20 @@
                 <div class="flex flex-col gap-2">
                     <span class="text-xs text-zinc-400 pl-1">스타일 프리셋</span>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="presetGroup">
-                        <button type="button" data-preset="retro" class="preset-btn py-3 px-2 rounded-2xl border-2 border-filmOrange bg-iosElevated flex flex-col items-center gap-1 transition active:scale-95">
-                            <span class="font-retro text-base text-filmOrange drop-shadow-[0_0_6px_rgba(255,107,0,0.8)]">'26 12 27</span>
-                            <span class="text-[11px] font-medium text-zinc-300">레트로 필름</span>
+                        <button type="button" data-preset="retro" class="preset-btn py-3 px-2 rounded-2xl border-2 border-filmRed bg-iosElevated flex flex-col items-center gap-1 transition active:scale-95">
+                            <span class="font-retro text-base text-filmRed drop-shadow-[0_0_6px_rgba(255,59,48,0.8)]">26년12월27일</span>
+                            <span class="text-[11px] font-medium text-zinc-300">레트로 레드</span>
                         </button>
                         <button type="button" data-preset="modern" class="preset-btn py-3 px-2 rounded-2xl border-2 border-transparent bg-iosElevated flex flex-col items-center gap-1 transition active:scale-95">
-                            <span class="font-sans text-sm font-semibold text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">2026.12.27</span>
+                            <span class="font-sans text-sm font-semibold text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">26년12월27일</span>
                             <span class="text-[11px] font-medium text-zinc-300">모던 화이트</span>
                         </button>
                         <button type="button" data-preset="badge" class="preset-btn py-3 px-2 rounded-2xl border-2 border-transparent bg-iosElevated flex flex-col items-center gap-1 transition active:scale-95">
-                            <span class="px-2 py-0.5 rounded-md bg-black/70 text-xs font-medium text-white">2026.12.27</span>
+                            <span class="px-2 py-0.5 rounded-md bg-black/70 text-xs font-medium text-white">26년12월27일</span>
                             <span class="text-[11px] font-medium text-zinc-300">다크 배지</span>
                         </button>
                         <button type="button" data-preset="yellow" class="preset-btn py-3 px-2 rounded-2xl border-2 border-transparent bg-iosElevated flex flex-col items-center gap-1 transition active:scale-95">
-                            <span class="font-retro text-base text-[#FFD60A] drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">'26 12 27</span>
+                            <span class="font-retro text-base text-[#FFD60A] drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">26년12월27일</span>
                             <span class="text-[11px] font-medium text-zinc-300">클래식 옐로우</span>
                         </button>
                     </div>
@@ -245,11 +262,11 @@
                 <div class="flex flex-col gap-2">
                     <span class="text-xs text-zinc-400 pl-1">위치</span>
                     <div class="grid grid-cols-3 sm:grid-cols-5 gap-2" id="positionGroup">
-                        <button type="button" data-pos="bottom-right" class="pos-btn py-2.5 px-2 rounded-xl text-xs font-semibold bg-iosBlue text-white transition active:scale-95">우측 하단</button>
-                        <button type="button" data-pos="bottom-left" class="pos-btn py-2.5 px-2 rounded-xl text-xs font-medium bg-iosElevated text-zinc-300 transition active:scale-95">좌측 하단</button>
+                        <button type="button" data-pos="bottom-left" class="pos-btn py-2.5 px-2 rounded-xl text-xs font-semibold bg-iosBlue text-white transition active:scale-95">좌측 하단</button>
+                        <button type="button" data-pos="bottom-right" class="pos-btn py-2.5 px-2 rounded-xl text-xs font-medium bg-iosElevated text-zinc-300 transition active:scale-95">우측 하단</button>
                         <button type="button" data-pos="bottom-center" class="pos-btn py-2.5 px-2 rounded-xl text-xs font-medium bg-iosElevated text-zinc-300 transition active:scale-95">하단 중앙</button>
-                        <button type="button" data-pos="top-right" class="pos-btn py-2.5 px-2 rounded-xl text-xs font-medium bg-iosElevated text-zinc-300 transition active:scale-95">우측 상단</button>
                         <button type="button" data-pos="top-left" class="pos-btn py-2.5 px-2 rounded-xl text-xs font-medium bg-iosElevated text-zinc-300 transition active:scale-95">좌측 상단</button>
+                        <button type="button" data-pos="top-right" class="pos-btn py-2.5 px-2 rounded-xl text-xs font-medium bg-iosElevated text-zinc-300 transition active:scale-95">우측 상단</button>
                     </div>
                 </div>
 
@@ -273,13 +290,13 @@
                     <div class="flex items-center justify-between pt-1">
                         <span class="text-xs text-zinc-400 pl-1">글자 색상</span>
                         <div class="flex items-center gap-2.5">
+                            <button type="button" data-color="#FF3B30" class="color-swatch w-7 h-7 rounded-full bg-[#FF3B30] border-2 border-white/20 active:scale-90 transition" aria-label="레드"></button>
                             <button type="button" data-color="#FF6B00" class="color-swatch w-7 h-7 rounded-full bg-[#FF6B00] border-2 border-white/20 active:scale-90 transition" aria-label="오렌지"></button>
                             <button type="button" data-color="#FFFFFF" class="color-swatch w-7 h-7 rounded-full bg-[#FFFFFF] border-2 border-white/20 active:scale-90 transition" aria-label="화이트"></button>
                             <button type="button" data-color="#FFD60A" class="color-swatch w-7 h-7 rounded-full bg-[#FFD60A] border-2 border-white/20 active:scale-90 transition" aria-label="옐로우"></button>
-                            <button type="button" data-color="#FF3B30" class="color-swatch w-7 h-7 rounded-full bg-[#FF3B30] border-2 border-white/20 active:scale-90 transition" aria-label="레드"></button>
                             <div class="w-px h-5 bg-zinc-700 mx-0.5"></div>
                             <label class="relative flex items-center gap-2 cursor-pointer">
-                                <input type="color" id="colorPicker" value="#FF6B00" class="w-8 h-8 rounded-full cursor-pointer border-2 border-white/30">
+                                <input type="color" id="colorPicker" value="#FF3B30" class="w-8 h-8 rounded-full cursor-pointer border-2 border-white/30">
                             </label>
                         </div>
                     </div>
@@ -319,20 +336,20 @@
 
     <script>
         // ==========================================
-        // 1. 상태 관리
+        // 1. 상태 관리 (기본 위치: 좌측 하단, 적색)
         // ==========================================
         const state = {
             image: null,
             fileName: 'photo_timestamp.jpg',
             dateObj: new Date(),
             exifSource: '현재 시간',
-            format: 'film',
+            format: 'korean_ts',
             customText: '',
             preset: 'retro',
-            position: 'bottom-right',
+            position: 'bottom-left',
             fontSizeScale: 100,
             marginScale: 45,
-            color: '#FF6B00',
+            color: '#FF3B30',
         };
 
         // ==========================================
@@ -419,6 +436,8 @@
             const monthsEn = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
             switch (format) {
+                case 'korean_ts':
+                    return `TimeStamp :   ${yy}년${mm}월${dd}일  ${hh}시 ${min}분`;
                 case 'film':
                     return `'${yy} ${mm} ${dd}`;
                 case 'dot_time':
@@ -432,7 +451,7 @@
                 case 'english':
                     return `${monthsEn[date.getMonth()]} ${dd} ${yyyy}`;
                 default:
-                    return state.customText || `'${yy} ${mm} ${dd}`;
+                    return state.customText || `TimeStamp :   ${yy}년${mm}월${dd}일  ${hh}시 ${min}분`;
             }
         }
 
@@ -639,7 +658,7 @@
         }
 
         // ==========================================
-        // 6. 캔버스 렌더링 (원본 해상도 유지)
+        // 6. 캔버스 렌더링 (원본 해상도 유지 + 2배 크기 + 자동 줄바꿈)
         // ==========================================
         function drawRoundedRect(context, x, y, w, h, r) {
             context.beginPath();
@@ -653,6 +672,64 @@
             context.lineTo(x, y + r);
             context.quadraticCurveTo(x, y, x + r, y);
             context.closePath();
+        }
+
+        function setPresetFont(size) {
+            if (state.preset === 'retro' || state.preset === 'yellow') {
+                ctx.font = `700 ${size}px "Share Tech Mono", "Noto Sans KR", -apple-system, monospace`;
+            } else if (state.preset === 'modern') {
+                ctx.font = `700 ${size}px "Inter", "Noto Sans KR", -apple-system, sans-serif`;
+            } else {
+                ctx.font = `600 ${size}px "Inter", "Noto Sans KR", -apple-system, sans-serif`;
+            }
+        }
+
+        function splitLinesIfNeeded(text, maxAllowedWidth) {
+            if (ctx.measureText(text).width <= maxAllowedWidth) {
+                return [text];
+            }
+            const tsMatch = text.match(/^(TimeStamp\s*:)\s+(.+)$/i);
+            if (tsMatch) {
+                return [tsMatch[1], tsMatch[2].trim()];
+            }
+            const words = text.trim().split(/\s+/);
+            if (words.length >= 2) {
+                const mid = Math.ceil(words.length / 2);
+                return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+            }
+            return [text];
+        }
+
+        function drawStyledLine(line, x, y, fontSize) {
+            if (state.preset === 'badge') {
+                ctx.fillStyle = state.color;
+                ctx.shadowColor = 'transparent';
+                ctx.fillText(line, x, y);
+            } else if (state.preset === 'retro') {
+                ctx.fillStyle = state.color;
+                ctx.shadowColor = state.color;
+                ctx.shadowBlur = Math.max(4, fontSize * 0.24);
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 0;
+                ctx.fillText(line, x, y);
+
+                ctx.shadowBlur = Math.max(2, fontSize * 0.08);
+                ctx.fillText(line, x, y);
+            } else if (state.preset === 'yellow') {
+                ctx.fillStyle = state.color;
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+                ctx.shadowBlur = Math.max(3, fontSize * 0.14);
+                ctx.shadowOffsetX = Math.max(1, fontSize * 0.04);
+                ctx.shadowOffsetY = Math.max(1, fontSize * 0.04);
+                ctx.fillText(line, x, y);
+            } else {
+                ctx.fillStyle = state.color;
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+                ctx.shadowBlur = Math.max(4, fontSize * 0.22);
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = Math.max(2, fontSize * 0.06);
+                ctx.fillText(line, x, y);
+            }
         }
 
         function renderCanvas() {
@@ -670,104 +747,81 @@
             if (!text) return;
 
             const shortSide = Math.min(w, h);
-            const baseFontSize = Math.max(18, shortSide * 0.042);
-            const fontSize = Math.round(baseFontSize * (state.fontSizeScale / 100));
+            const baseFontSize = Math.max(36, shortSide * 0.076);
+            let fontSize = Math.round(baseFontSize * (state.fontSizeScale / 100));
             const margin = Math.round(shortSide * (state.marginScale / 1000));
 
             ctx.save();
+            setPresetFont(fontSize);
 
-            if (state.preset === 'retro' || state.preset === 'yellow') {
-                ctx.font = `600 ${fontSize}px "Share Tech Mono", "Courier New", monospace`;
-            } else if (state.preset === 'modern') {
-                ctx.font = `600 ${fontSize}px "Inter", "Noto Sans KR", -apple-system, sans-serif`;
-            } else {
-                ctx.font = `500 ${fontSize}px "Inter", "Noto Sans KR", -apple-system, sans-serif`;
+            const maxAllowedWidth = Math.max(120, w - margin * 2);
+            const lines = splitLinesIfNeeded(text, maxAllowedWidth);
+
+            let maxLineWidth = Math.max(...lines.map((l) => ctx.measureText(l).width));
+            if (maxLineWidth > maxAllowedWidth) {
+                fontSize = Math.max(14, Math.floor(fontSize * (maxAllowedWidth / maxLineWidth)));
+                setPresetFont(fontSize);
+                maxLineWidth = Math.max(...lines.map((l) => ctx.measureText(l).width));
             }
 
-            const metrics = ctx.measureText(text);
-            const textWidth = metrics.width;
-            const textHeight = fontSize;
+            const lineHeight = Math.round(fontSize * 1.25);
+            const totalHeight = fontSize + (lines.length - 1) * lineHeight;
 
-            let x = w - margin;
-            let y = h - margin;
+            let x = margin;
+            let anchorY = h - margin;
+            const isBottom = state.position.startsWith('bottom');
 
             if (state.position === 'bottom-right') {
                 ctx.textAlign = 'right';
                 ctx.textBaseline = 'bottom';
                 x = w - margin;
-                y = h - margin;
+                anchorY = h - margin;
             } else if (state.position === 'bottom-left') {
                 ctx.textAlign = 'left';
                 ctx.textBaseline = 'bottom';
                 x = margin;
-                y = h - margin;
+                anchorY = h - margin;
             } else if (state.position === 'bottom-center') {
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 x = w / 2;
-                y = h - margin;
+                anchorY = h - margin;
             } else if (state.position === 'top-right') {
                 ctx.textAlign = 'right';
                 ctx.textBaseline = 'top';
                 x = w - margin;
-                y = margin;
+                anchorY = margin;
             } else if (state.position === 'top-left') {
                 ctx.textAlign = 'left';
                 ctx.textBaseline = 'top';
                 x = margin;
-                y = margin;
+                anchorY = margin;
             }
 
             if (state.preset === 'badge') {
-                const padX = fontSize * 0.48;
+                const padX = fontSize * 0.42;
                 const padY = fontSize * 0.28;
-                const boxW = textWidth + padX * 2;
-                const boxH = textHeight + padY * 2;
+                const boxW = maxLineWidth + padX * 2;
+                const boxH = totalHeight + padY * 2;
 
                 let boxX = x;
-                if (ctx.textAlign === 'right') boxX = x - textWidth - padX;
-                else if (ctx.textAlign === 'center') boxX = x - textWidth / 2 - padX;
+                if (ctx.textAlign === 'right') boxX = x - maxLineWidth - padX;
+                else if (ctx.textAlign === 'center') boxX = x - maxLineWidth / 2 - padX;
                 else boxX = x - padX;
 
-                let boxY = y;
-                if (ctx.textBaseline === 'bottom') boxY = y - textHeight - padY;
-                else boxY = y - padY;
+                const boxY = isBottom ? (anchorY - totalHeight - padY) : (anchorY - padY);
 
                 ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
-                drawRoundedRect(ctx, boxX, boxY, boxW, boxH, fontSize * 0.3);
+                drawRoundedRect(ctx, boxX, boxY, boxW, boxH, fontSize * 0.28);
                 ctx.fill();
-
-                ctx.fillStyle = state.color;
-                ctx.shadowColor = 'transparent';
-                ctx.fillText(text, x, y);
-
-            } else if (state.preset === 'retro') {
-                ctx.fillStyle = state.color;
-                ctx.shadowColor = state.color;
-                ctx.shadowBlur = Math.max(4, fontSize * 0.28);
-                ctx.shadowOffsetX = 0;
-                ctx.shadowOffsetY = 0;
-                ctx.fillText(text, x, y);
-
-                ctx.shadowBlur = Math.max(2, fontSize * 0.08);
-                ctx.fillText(text, x, y);
-
-            } else if (state.preset === 'yellow') {
-                ctx.fillStyle = state.color;
-                ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-                ctx.shadowBlur = Math.max(3, fontSize * 0.14);
-                ctx.shadowOffsetX = Math.max(1, fontSize * 0.04);
-                ctx.shadowOffsetY = Math.max(1, fontSize * 0.04);
-                ctx.fillText(text, x, y);
-
-            } else {
-                ctx.fillStyle = state.color;
-                ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-                ctx.shadowBlur = Math.max(4, fontSize * 0.22);
-                ctx.shadowOffsetX = 0;
-                ctx.shadowOffsetY = Math.max(2, fontSize * 0.06);
-                ctx.fillText(text, x, y);
             }
+
+            lines.forEach((line, idx) => {
+                const lineY = isBottom
+                    ? anchorY - (lines.length - 1 - idx) * lineHeight
+                    : anchorY + idx * lineHeight;
+                drawStyledLine(line, x, lineY, fontSize);
+            });
 
             ctx.restore();
         }
@@ -885,8 +939,8 @@
         resetToNowBtn.addEventListener('click', () => {
             state.dateObj = new Date();
             if (state.format === 'custom') {
-                state.format = 'film';
-                formatSelect.value = 'film';
+                state.format = 'korean_ts';
+                formatSelect.value = 'korean_ts';
             }
             syncDateInputs();
             renderCanvas();
@@ -899,13 +953,13 @@
                 state.preset = preset;
 
                 presetBtns.forEach((b) => {
-                    b.classList.remove('border-filmOrange', 'border-iosBlue', 'border-[#FFD60A]');
+                    b.classList.remove('border-filmRed', 'border-iosBlue', 'border-[#FFD60A]');
                     b.classList.add('border-transparent');
                 });
                 btn.classList.remove('border-transparent');
                 if (preset === 'retro') {
-                    btn.classList.add('border-filmOrange');
-                    state.color = '#FF6B00';
+                    btn.classList.add('border-filmRed');
+                    state.color = '#FF3B30';
                 } else if (preset === 'yellow') {
                     btn.classList.add('border-[#FFD60A]');
                     state.color = '#FFD60A';
